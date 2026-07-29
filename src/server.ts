@@ -37,7 +37,8 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
-export default async function (request: Request, env: unknown, ctx: unknown) {
+export default {
+  async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
@@ -49,4 +50,5 @@ export default async function (request: Request, env: unknown, ctx: unknown) {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
     }
-}
+  },
+};
