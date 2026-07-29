@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useDashboard } from "@/components/DashboardContext";
 import { Stop as RouteStop } from "@/types";
+import stopsData from "@/data/stops.json";
 
 export const Route = createFileRoute("/stops")({
   head: () => ({
@@ -30,20 +31,16 @@ interface LocalStop {
 
 // ─── Mock data ────────────────────────────────────────────────────────────────
 
-const initialStops: LocalStop[] = [
-  { id: 1,  name: "Riverside Pharmacy",  address: "Fort Kochi, Kochi",              zone: "South",  lat: 10.0269, lng: 76.3050, visits: 28, lastUsed: "1 day ago"  },
-  { id: 2,  name: "Green Valley Cafe",   address: "Marine Drive, Kochi",            zone: "West",   lat: 9.9700,  lng: 76.2900, visits: 14, lastUsed: "3 days ago" },
-  { id: 3,  name: "North Tower B",       address: "InfoPark, Kakkanad, Kochi",      zone: "North",  lat: 10.0150, lng: 76.3550, visits: 31, lastUsed: "Today"      },
-  { id: 4,  name: "City Market",         address: "MG Road, Kochi",                 zone: "Centre", lat: 9.9680,  lng: 76.3010, visits: 47, lastUsed: "2 days ago" },
-  { id: 5,  name: "Elm Court",           address: "Kaloor, Kochi",                  zone: "East",   lat: 9.9312,  lng: 76.2673, visits: 9,  lastUsed: "6 days ago" },
-  { id: 6,  name: "Lakeside Mall",       address: "Lulu Mall, Edappally, Kochi",    zone: "East",   lat: 9.9667,  lng: 76.2422, visits: 22, lastUsed: "4 days ago" },
-  { id: 7,  name: "Park Gate",           address: "Palarivattom, Kochi",            zone: "North",  lat: 9.9300,  lng: 76.2600, visits: 18, lastUsed: "2 days ago" },
-  { id: 8,  name: "Central Post Office", address: "Ernakulam South, Kochi",         zone: "Centre", lat: 9.9400,  lng: 76.2700, visits: 53, lastUsed: "Today"      },
-  { id: 9,  name: "West Depot",          address: "Kaloor Junction, Kochi",         zone: "West",   lat: 9.9500,  lng: 76.2800, visits: 6,  lastUsed: "8 days ago" },
-  { id: 10, name: "Station Square",      address: "Vytilla Mobility Hub, Kochi",    zone: "Centre", lat: 9.9600,  lng: 76.2900, visits: 39, lastUsed: "1 day ago"  },
-  { id: 11, name: "High Street Bakery",  address: "Broadway, Kochi",                zone: "South",  lat: 9.9700,  lng: 76.3000, visits: 17, lastUsed: "5 days ago" },
-  { id: 12, name: "Harbour View Flats",  address: "Willingdon Island, Kochi",       zone: "East",   lat: 9.9800,  lng: 76.3100, visits: 11, lastUsed: "3 days ago" },
-];
+const initialStops: LocalStop[] = stopsData.library.map((s: any) => ({
+  id: parseInt(s.id, 10),
+  name: s.name,
+  address: s.address,
+  zone: s.zone as Zone,
+  lat: s.lat,
+  lng: s.lng,
+  visits: s.visits,
+  lastUsed: s.last_used,
+}));
 
 const zoneColors: Record<Zone, { bg: string; color: string }> = {
   North:  { bg: "#DBEAFE", color: "#1E40AF" },

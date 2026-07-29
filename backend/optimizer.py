@@ -3,10 +3,31 @@ from ortools.constraint_solver import pywrapcp
 from typing import List, Optional
 
 
+# Map user-facing mode names to OR-Tools first-solution strategies and time limits
+_MODE_CONFIG = {
+    "Fast": {
+        "strategy": routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC,
+        "use_gls": False,
+        "time_limit": 2,
+    },
+    "Balanced": {
+        "strategy": routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC,
+        "use_gls": True,
+        "time_limit": 5,
+    },
+    "Best": {
+        "strategy": routing_enums_pb2.FirstSolutionStrategy.CHRISTOFIDES,
+        "use_gls": True,
+        "time_limit": 15,
+    },
+}
+
+
 def solve_tsp(
     duration_matrix: List[List[float]],
     depot_index: int = 0,
-    time_limit_seconds: int = 5
+    time_limit_seconds: int = 5,
+    optimization_mode: str = "Balanced",
 ) -> Optional[List[int]]:
 
     n = len(duration_matrix)
@@ -14,7 +35,10 @@ def solve_tsp(
     if n < 2:
         return [0]
     if n == 2:
+        # Fast-path: only two nodes, only one possible visit order
         return [0, 1, 0]
+
+    config = _MODE_CONFIG.get(optimization_mode, _MODE_CONFIG["Balanced"])
 
     # OR-Tools requires integers — scale by 10 to keep 1 decimal precision
     int_matrix = [
@@ -34,13 +58,14 @@ def solve_tsp(
     routing.SetArcCostEvaluatorOfAllVehicles(transit_callback_index)
 
     search_params = pywrapcp.DefaultRoutingSearchParameters()
-    search_params.first_solution_strategy = (
-        routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC
-    )
-    search_params.local_search_metaheuristic = (
-        routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
-    )
-    search_params.time_limit.seconds = time_limit_seconds
+    search_params.first_solution_strategy = config["strategy"]
+
+    if config["use_gls"]:
+        search_params.local_search_metaheuristic = (
+            routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
+        )
+
+    search_params.time_limit.seconds = config["time_limit"]
 
     solution = routing.SolveWithParameters(search_params)
 

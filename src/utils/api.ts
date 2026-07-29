@@ -9,11 +9,27 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 const IS_MOCK = false // Backend is live at http://localhost:8000
 
+import stopsData from '@/data/stops.json'
+
 // ─── Shared types ─────────────────────────────────────────────────────────────
 
 export interface LatLng {
   lat: number
   lng: number
+}
+
+export interface OptimizerSettings {
+  optimization_mode: 'Fast' | 'Balanced' | 'Best'
+  return_to_depot: boolean
+  max_stops: number
+  depot_address: string
+}
+
+export const DEFAULT_SETTINGS: OptimizerSettings = {
+  optimization_mode: 'Balanced',
+  return_to_depot: true,
+  max_stops: 25,
+  depot_address: 'Kaloor Junction, Kochi',
 }
 
 export interface OptimizeResult {
@@ -35,6 +51,27 @@ export interface SavedRoute {
   status: 'completed' | 'draft'
 }
 
+export interface RouteStop {
+  id: string
+  name: string
+  address: string
+  lat: number
+  lng: number
+  eta?: string | null
+  isDepot?: boolean
+}
+
+export interface RouteDetail {
+  id: string
+  name: string
+  date: string
+  status: string
+  stops: RouteStop[]
+  distance_km: number
+  duration_minutes: number
+  saved_minutes: number
+}
+
 export interface ApiStop {
   id: string
   name: string
@@ -44,6 +81,19 @@ export interface ApiStop {
   lng: number
   visits: number
   last_used: string
+  eta?: string | null
+  isDepot?: boolean
+}
+
+export interface DriverResponse {
+  id: string
+  name: string
+  role: string
+  status: string
+  vehicle: string
+  plate: string
+  routes_count: number
+  joined: string
 }
 
 export interface AnalyticsSummary {
@@ -76,10 +126,12 @@ export async function checkHealth(): Promise<boolean> {
 /**
  * Core TSP call. Sends an ordered list of lat/lng stops to the backend.
  * Returns the optimal visit order plus distance/time/savings metadata.
- *
- * Mock: simulates 1800 ms delay, returns a shuffled order.
+ * Accepts optional optimizer settings to control strategy and behaviour.
  */
-export async function optimizeRoute(stops: LatLng[]): Promise<OptimizeResult> {
+export async function optimizeRoute(
+  stops: LatLng[],
+  settings?: Partial<OptimizerSettings>
+): Promise<OptimizeResult> {
   if (IS_MOCK) {
     await new Promise(r => setTimeout(r, 1800))
     return {
@@ -93,7 +145,13 @@ export async function optimizeRoute(stops: LatLng[]): Promise<OptimizeResult> {
   const res = await fetch(`${BASE_URL}/optimize`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stops: stops.map(s => ({ lat: s.lat, lng: s.lng })) }),
+    body: JSON.stringify({
+      stops: stops.map(s => ({ lat: s.lat, lng: s.lng })),
+      optimization_mode: settings?.optimization_mode ?? DEFAULT_SETTINGS.optimization_mode,
+      return_to_depot: settings?.return_to_depot ?? DEFAULT_SETTINGS.return_to_depot,
+      max_stops: settings?.max_stops ?? DEFAULT_SETTINGS.max_stops,
+      ...(settings?.depot_address ? { depot_address: settings.depot_address } : {}),
+    }),
   })
   if (!res.ok) throw new Error(`Optimizer failed: ${res.status}`)
   return res.json()
@@ -120,34 +178,114 @@ export async function getSavedRoutes(): Promise<SavedRoute[]> {
   return res.json()
 }
 
-// ─── 4. Get all stops ─────────────────────────────────────────────────────────
+/**
+ * Returns full route detail including the ordered stop list.
+ */
+export async function getRouteById(id: string): Promise<RouteDetail> {
+  if (IS_MOCK) {
+    const routes = await getSavedRoutes()
+    const r = routes.find(x => x.id === id)
+    if (!r) throw new Error('Route not found')
+    return { ...r, stops: stopsData.default as RouteStop[] }
+  }
+  const res = await fetch(`${BASE_URL}/routes/${id}`)
+  if (!res.ok) throw new Error(`Failed to fetch route: ${res.status}`)
+  return res.json()
+}
+
+/**
+ * Persists a newly optimized route to the database.
+ */
+export async function createRoute(payload: {
+  name: string
+  date: string
+  status: string
+  stops: RouteStop[]
+  distance_km: number
+  duration_minutes: number
+  saved_minutes: number
+}): Promise<RouteDetail> {
+  if (IS_MOCK) {
+    return { id: 'mock-' + Date.now(), ...payload }
+  }
+  const res = await fetch(`${BASE_URL}/routes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(`Failed to create route: ${res.status}`)
+  return res.json()
+}
+
+// ─── 4. Stops CRUD ────────────────────────────────────────────────────────────
 
 /**
  * Returns the full stop library for the Stops page.
  */
 export async function getAllStops(): Promise<ApiStop[]> {
   if (IS_MOCK) {
-    return [
-      { id: '1',  name: 'Riverside Pharmacy',   address: 'Fort Kochi, Kochi',              zone: 'North',  lat: 9.9667,  lng: 76.2422, visits: 14, last_used: '3 days ago' },
-      { id: '2',  name: 'Green Valley Cafe',    address: 'Marine Drive, Kochi',            zone: 'East',   lat: 9.9700,  lng: 76.2900, visits: 8,  last_used: '1 day ago'  },
-      { id: '3',  name: 'North Tower B',        address: 'InfoPark, Kakkanad, Kochi',      zone: 'North',  lat: 10.0150, lng: 76.3550, visits: 22, last_used: 'Today'      },
-      { id: '4',  name: 'City Market',          address: 'MG Road, Kochi',                 zone: 'Centre', lat: 9.9680,  lng: 76.3010, visits: 31, last_used: 'Today'      },
-      { id: '5',  name: 'Elm Court',            address: 'Kaloor, Kochi',                  zone: 'West',   lat: 9.9312,  lng: 76.2673, visits: 5,  last_used: '1 week ago' },
-      { id: '6',  name: 'Lakeside Mall',        address: 'Lulu Mall, Edappally, Kochi',    zone: 'East',   lat: 10.0269, lng: 76.3050, visits: 17, last_used: '2 days ago' },
-      { id: '7',  name: 'Park Gate',            address: 'Palarivattom, Kochi',            zone: 'South',  lat: 9.9300,  lng: 76.2600, visits: 9,  last_used: '4 days ago' },
-      { id: '8',  name: 'Central Post Office',  address: 'Ernakulam South, Kochi',         zone: 'Centre', lat: 9.9400,  lng: 76.2700, visits: 28, last_used: 'Yesterday'  },
-      { id: '9',  name: 'West Depot',           address: 'Kaloor Junction, Kochi',         zone: 'West',   lat: 9.9500,  lng: 76.2800, visits: 3,  last_used: '2 weeks ago'},
-      { id: '10', name: 'Station Square',       address: 'Vytilla Mobility Hub, Kochi',    zone: 'Centre', lat: 9.9600,  lng: 76.2900, visits: 19, last_used: 'Today'      },
-      { id: '11', name: 'High Street Bakery',   address: 'Broadway, Kochi',                zone: 'South',  lat: 9.9700,  lng: 76.3000, visits: 11, last_used: '3 days ago' },
-      { id: '12', name: 'Harbour View Flats',   address: 'Willingdon Island, Kochi',       zone: 'East',   lat: 9.9800,  lng: 76.3100, visits: 6,  last_used: '5 days ago' },
-    ]
+    return stopsData.library as ApiStop[]
   }
   const res = await fetch(`${BASE_URL}/stops`)
   if (!res.ok) throw new Error(`Failed to fetch stops: ${res.status}`)
   return res.json()
 }
 
-// ─── 5. Get analytics summary ─────────────────────────────────────────────────
+/**
+ * Creates a new stop in the library.
+ */
+export async function createStop(payload: {
+  name: string
+  address: string
+  zone: string
+  lat: number
+  lng: number
+  visits?: number
+  last_used?: string
+  isDepot?: boolean
+  eta?: string
+}): Promise<ApiStop> {
+  if (IS_MOCK) {
+    return { id: String(Date.now()), visits: 0, last_used: 'Today', ...payload }
+  }
+  const res = await fetch(`${BASE_URL}/stops`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(`Failed to create stop: ${res.status}`)
+  return res.json()
+}
+
+/**
+ * Patches fields on an existing stop.
+ */
+export async function patchStop(
+  id: string,
+  payload: Partial<{ name: string; address: string; zone: string; lat: number; lng: number; visits: number; last_used: string; isDepot: boolean; eta: string | null }>
+): Promise<ApiStop> {
+  if (IS_MOCK) {
+    return { id, name: '', address: '', zone: '', lat: 0, lng: 0, visits: 0, last_used: '', ...payload }
+  }
+  const res = await fetch(`${BASE_URL}/stops/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(`Failed to update stop: ${res.status}`)
+  return res.json()
+}
+
+/**
+ * Deletes a stop from the library.
+ */
+export async function deleteStop(id: string): Promise<void> {
+  if (IS_MOCK) return
+  const res = await fetch(`${BASE_URL}/stops/${id}`, { method: 'DELETE' })
+  if (!res.ok) throw new Error(`Failed to delete stop: ${res.status}`)
+}
+
+// ─── 5. Analytics summary ─────────────────────────────────────────────────────
 
 /**
  * Returns aggregated analytics data for the Analytics page charts.
@@ -165,5 +303,48 @@ export async function getAnalytics(): Promise<AnalyticsSummary> {
   }
   const res = await fetch(`${BASE_URL}/analytics`)
   if (!res.ok) throw new Error(`Failed to fetch analytics: ${res.status}`)
+  return res.json()
+}
+
+// ─── 6. Drivers CRUD ──────────────────────────────────────────────────────────
+
+/**
+ * Returns the full driver list for the Fleet page.
+ */
+export async function getDrivers(): Promise<DriverResponse[]> {
+  if (IS_MOCK) {
+    return [
+      { id: '1', name: 'James Okafor', role: 'Driver',        status: 'On route', vehicle: 'Van',          plate: 'KL 07 R 1247', routes_count: 127, joined: 'Mar 2025' },
+      { id: '2', name: 'Priya Mehta',  role: 'Driver',        status: 'Active',   vehicle: 'Transit',      plate: 'KL 07 S 4892', routes_count: 89,  joined: 'Jun 2025' },
+      { id: '3', name: 'Dan Sullivan', role: 'Senior Driver',  status: 'Off duty', vehicle: 'Sprinter',     plate: 'KL 07 M 7631', routes_count: 214, joined: 'Jan 2024' },
+      { id: '4', name: 'Sara Nair',    role: 'Driver',        status: 'Active',   vehicle: 'Courier bike', plate: 'N/A',          routes_count: 56,  joined: 'Sep 2025' },
+    ]
+  }
+  const res = await fetch(`${BASE_URL}/drivers`)
+  if (!res.ok) throw new Error(`Failed to fetch drivers: ${res.status}`)
+  return res.json()
+}
+
+/**
+ * Creates a new driver record.
+ */
+export async function createDriver(payload: {
+  name: string
+  role: string
+  status: string
+  vehicle: string
+  plate: string
+  routes_count: number
+  joined: string
+}): Promise<DriverResponse> {
+  if (IS_MOCK) {
+    return { id: String(Date.now()), ...payload }
+  }
+  const res = await fetch(`${BASE_URL}/drivers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(`Failed to create driver: ${res.status}`)
   return res.json()
 }

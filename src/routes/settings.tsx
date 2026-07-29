@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useDashboard } from "@/components/DashboardContext";
 import { checkHealth } from "@/utils/api";
+import { DEFAULT_SETTINGS } from "@/utils/api";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -65,7 +66,6 @@ function SettingInput({ value, onChange, width, type = "text" }: { value: string
   );
 }
 
-// Fix 12 — dynamic status dot
 function StatusDot({ connected, checking }: { connected: boolean | null; checking: boolean }) {
   const color = checking ? "#CA8A04" : connected === true ? "var(--rf-accent)" : "#CA8A04";
   const label = checking ? "Checking..." : connected === true ? "Connected" : "Not connected";
@@ -81,27 +81,27 @@ function StatusDot({ connected, checking }: { connected: boolean | null; checkin
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function SettingsPage() {
-  const { setPageTitle, setPageSubtitle, setHeaderAction } = useDashboard();
+  const { setPageTitle, setPageSubtitle, setHeaderAction, settings, setSettings, clearSettings, showToast } = useDashboard();
 
-  // Route preferences
-  const [depot,        setDepot]        = useState("Kaloor Hub, Ernakulam, Kochi");
-  const [optimMode,    setOptimMode]    = useState("Balanced");
-  const [returnDepot,  setReturnDepot]  = useState(true);
-  const [maxStops,     setMaxStops]     = useState("15");
+  // Local editing state — initialized from shared context, committed only on "Save"
+  const [depot,       setDepot]       = useState(settings.depot_address);
+  const [optimMode,   setOptimMode]   = useState<"Fast" | "Balanced" | "Best">(settings.optimization_mode);
+  const [returnDepot, setReturnDepot] = useState(settings.return_to_depot);
+  const [maxStops,    setMaxStops]    = useState(String(settings.max_stops));
 
   // Display
-  const [distUnits,    setDistUnits]    = useState("km");
-  const [timeFormat,   setTimeFormat]   = useState("24h");
+  const [distUnits,   setDistUnits]   = useState("km");
+  const [timeFormat,  setTimeFormat]  = useState("24h");
 
-  // Fix 12 — check connection
-  const [checking,     setChecking]     = useState(false);
-  const [connected,    setConnected]    = useState<boolean | null>(null);
+  // Connection check
+  const [checking,    setChecking]    = useState(false);
+  const [connected,   setConnected]   = useState<boolean | null>(null);
 
   // Danger zone
   const [clearConfirm, setClearConfirm] = useState(false);
 
-  // Save
-  const [saved,        setSaved]        = useState(false);
+  // Save feedback
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     setPageTitle("Settings");
@@ -109,7 +109,14 @@ function SettingsPage() {
     setHeaderAction(null);
   }, [setPageTitle, setPageSubtitle, setHeaderAction]);
 
-  // Fix 12 — async health check
+  // Keep local state in sync if context settings change externally (e.g. clearSettings)
+  useEffect(() => {
+    setDepot(settings.depot_address);
+    setOptimMode(settings.optimization_mode);
+    setReturnDepot(settings.return_to_depot);
+    setMaxStops(String(settings.max_stops));
+  }, [settings]);
+
   const handleCheckConnection = async () => {
     setChecking(true);
     setConnected(null);
@@ -124,6 +131,13 @@ function SettingsPage() {
   };
 
   function handleSave() {
+    const parsed = Number(maxStops);
+    setSettings({
+      optimization_mode: optimMode,
+      return_to_depot:   returnDepot,
+      max_stops:         isNaN(parsed) || parsed < 1 ? DEFAULT_SETTINGS.max_stops : Math.min(parsed, 50),
+      depot_address:     depot.trim() || DEFAULT_SETTINGS.depot_address,
+    });
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   }
@@ -132,7 +146,12 @@ function SettingsPage() {
     if (!clearConfirm) {
       setClearConfirm(true);
       setTimeout(() => setClearConfirm(false), 4000);
+      return;
     }
+    // Second click: actually clear
+    clearSettings();           // resets context + removes localStorage key
+    setClearConfirm(false);
+    showToast("Settings cleared and reset to defaults", "info");
   }
 
   return (
@@ -146,7 +165,7 @@ function SettingsPage() {
             <SettingInput value={depot} onChange={setDepot} width={200} />
           </SettingRow>
           <SettingRow label="Optimization mode" description="Algorithm strategy for route solving">
-            <SegmentedControl options={["Fast","Balanced","Best"]} value={optimMode} onChange={setOptimMode} />
+            <SegmentedControl options={["Fast","Balanced","Best"]} value={optimMode} onChange={v => setOptimMode(v as "Fast" | "Balanced" | "Best")} />
           </SettingRow>
           <SettingRow label="Return to depot" description="Route must end at the starting point">
             <Toggle on={returnDepot} onChange={setReturnDepot} />
@@ -177,14 +196,13 @@ function SettingsPage() {
           <SettingRow label="OSRM routing API" description="router.project-osrm.org">
             <StatusDot connected={true} checking={false} />
           </SettingRow>
-          {/* Fix 12 — dynamic OR-Tools row */}
           <SettingRow label="OR-Tools backend" description="localhost:8000/health" last>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <StatusDot connected={connected} checking={checking} />
               <button
                 onClick={handleCheckConnection}
                 disabled={checking}
-                style={{ border: "1px solid var(--rf-border)", borderRadius: "6px", padding: "4px 10px", fontSize: "11px", color: checking ? "var(--rf-muted)" : "var(--rf-muted)", background: "white", cursor: checking ? "not-allowed" : "pointer", display: "inline-flex", alignItems: "center", gap: "4px", opacity: checking ? 0.7 : 1 }}
+                style={{ border: "1px solid var(--rf-border)", borderRadius: "6px", padding: "4px 10px", fontSize: "11px", color: "var(--rf-muted)", background: "white", cursor: checking ? "not-allowed" : "pointer", display: "inline-flex", alignItems: "center", gap: "4px", opacity: checking ? 0.7 : 1 }}
               >
                 {checking && <i className="ti ti-loader-2 spin" style={{ fontSize: "11px" }} />}
                 {checking ? "Checking..." : "Check connection"}
@@ -195,7 +213,7 @@ function SettingsPage() {
 
         {/* Section 4 — Danger zone */}
         <SectionCard title="Danger zone" danger>
-          <SettingRow label="Clear all route data" description="Removes all saved routes and stops" last>
+          <SettingRow label="Clear all route data" description="Removes saved settings and resets to defaults" last>
             <button onClick={handleClear} style={{ border: "1px solid #FCA5A5", color: clearConfirm ? "#7F1D1D" : "#DC2626", borderColor: clearConfirm ? "#F87171" : "#FCA5A5", borderRadius: "6px", padding: "6px 14px", fontSize: "13px", fontWeight: clearConfirm ? 600 : 400, background: clearConfirm ? "rgba(220,38,38,0.06)" : "transparent", cursor: "pointer", transition: "all 0.2s ease", whiteSpace: "nowrap" }}>
               {clearConfirm ? "Are you sure? Click again to confirm" : "Clear data"}
             </button>

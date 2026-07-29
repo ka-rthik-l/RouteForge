@@ -1,0 +1,24 @@
+{
+  "library": [
+    { "id": "1",  "name": "Riverside Pharmacy",  "address": "Fort Kochi, Kochi",           "zone": "North",  "lat": 9.9667,  "lng": 76.2422, "visits": 14, "last_used": "3 days ago" },
+    { "id": "2",  "name": "Green Valley Cafe",   "address": "Marine Drive, Kochi",          "zone": "East",   "lat": 9.9700,  "lng": 76.2900, "visits": 8,  "last_used": "1 day ago"  },
+    { "id": "3",  "name": "North Tower B",       "address": "InfoPark, Kakkanad, Kochi",   "zone": "North",  "lat": 10.0150, "lng": 76.3550, "visits": 22, "last_used": "Today"      },
+    { "id": "4",  "name": "City Market",         "address": "MG Road, Kochi",              "zone": "Centre", "lat": 9.9680,  "lng": 76.3010, "visits": 31, "last_used": "Today"      },
+    { "id": "5",  "name": "Elm Court",           "address": "Kaloor, Kochi",               "zone": "West",   "lat": 9.9312,  "lng": 76.2673, "visits": 5,  "last_used": "1 week ago" },
+    { "id": "6",  "name": "Lakeside Mall",       "address": "Lulu Mall, Edappally, Kochi", "zone": "East",   "lat": 10.0269, "lng": 76.3050, "visits": 17, "last_used": "2 days ago" },
+    { "id": "7",  "name": "Park Gate",           "address": "Palarivattom, Kochi",         "zone": "South",  "lat": 9.9300,  "lng": 76.2600, "visits": 9,  "last_used": "4 days ago" },
+    { "id": "8",  "name": "Central Post Office", "address": "Ernakulam South, Kochi",      "zone": "Centre", "lat": 9.9400,  "lng": 76.2700, "visits": 28, "last_used": "Yesterday"  },
+    { "id": "9",  "name": "West Depot",          "address": "Kaloor Junction, Kochi",      "zone": "West",   "lat": 9.9500,  "lng": 76.2800, "visits": 3,  "last_used": "2 weeks ago", "isDepot": true },
+    { "id": "10", "name": "Station Square",      "address": "Vytilla Mobility Hub, Kochi", "zone": "Centre", "lat": 9.9600,  "lng": 76.2900, "visits": 19, "last_used": "Today"      },
+    { "id": "11", "name": "High Street Bakery",  "address": "Broadway, Kochi",             "zone": "South",  "lat": 9.9700,  "lng": 76.3000, "visits": 11, "last_used": "3 days ago" },
+    { "id": "12", "name": "Harbour View Flats",  "address": "Willingdon Island, Kochi",    "zone": "East",   "lat": 9.9800,  "lng": 76.3100, "visits": 6,  "last_used": "5 days ago" }
+  ],
+  "default": [
+    { "id": "9",  "name": "West Depot",         "address": "Kaloor Junction, Kochi",      "lat": 9.9500,  "lng": 76.2800, "eta": "—", "isDepot": true },
+    { "id": "1",  "name": "Riverside Pharmacy", "address": "Fort Kochi, Kochi",           "lat": 9.9667,  "lng": 76.2422, "eta": "—" },
+    { "id": "6",  "name": "Lakeside Mall",      "address": "Lulu Mall, Edappally, Kochi", "lat": 10.0269, "lng": 76.3050, "eta": "—" },
+    { "id": "3",  "name": "North Tower B",      "address": "InfoPark, Kakkanad, Kochi",   "lat": 10.0150, "lng": 76.3550, "eta": "—" },
+    { "id": "2",  "name": "Green Valley Cafe",  "address": "Marine Drive, Kochi",          "lat": 9.9700,  "lng": 76.2900, "eta": "—" },
+    { "id": "10", "name": "Station Square",     "address": "Vytilla Mobility Hub, Kochi", "lat": 9.9600,  "lng": 76.2900, "eta": "—" }
+  ]
+}
