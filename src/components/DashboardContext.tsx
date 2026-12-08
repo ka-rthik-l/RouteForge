@@ -7,6 +7,7 @@ import {
   DEFAULT_SETTINGS,
 } from "../utils/api";
 import { kochiDefaultStops, KOCHI_CENTER } from "../data/defaultStops";
+import { formatMinutes } from "../utils/helpers";
 
 // ─── Settings persistence ─────────────────────────────────────────────────────
 
@@ -16,7 +17,7 @@ function loadSettings(): OptimizerSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-  } catch {}
+  } catch { }
   return DEFAULT_SETTINGS;
 }
 
@@ -58,33 +59,40 @@ export interface DashboardContextType {
   setPageTitle: React.Dispatch<React.SetStateAction<string>>;
   pageSubtitle: string;
   setPageSubtitle: React.Dispatch<React.SetStateAction<string>>;
-  headerAction: React.ReactNode;
-  setHeaderAction: React.Dispatch<React.SetStateAction<React.ReactNode>>;
   // Optimizer settings
   settings: OptimizerSettings;
   setSettings: (s: OptimizerSettings) => void;
-  clearSettings: () => void;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatMinutes(mins: number): string {
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+function formatClockFromSeconds(totalSeconds: number): string {
+  const minsFromMidnight = Math.round(totalSeconds / 60);
+  const h = Math.floor(minsFromMidnight / 60) % 24;
+  const m = minsFromMidnight % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-function calculateEta(
-  index: number,
-  totalMins: number,
-  totalStops: number
-): string {
-  const baseMinutes = 9 * 60; // 09:00 start
-  const cumMins = Math.round((totalMins / totalStops) * index);
-  const t = baseMinutes + cumMins;
-  const h = Math.floor(t / 60);
-  const m = t % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+function computeCumulativeEtas(
+  count: number,
+  legDurationsSeconds: number[] | undefined,
+  totalMins: number
+): string[] {
+  const baseSeconds = 9 * 3600; // 09:00 start
+  const etas: string[] = [];
+  let cumSeconds = 0;
+
+  for (let pos = 0; pos < count; pos++) {
+    if (pos > 0) {
+      if (legDurationsSeconds && legDurationsSeconds.length >= pos) {
+        cumSeconds += legDurationsSeconds[pos - 1];
+      } else {
+        cumSeconds = Math.round((totalMins * 60 / count) * pos);
+      }
+    }
+    etas.push(formatClockFromSeconds(baseSeconds + cumSeconds));
+  }
+  return etas;
 }
 
 // ─── Default stops ────────────────────────────────────────────────────────────
@@ -96,20 +104,19 @@ const defaultStops: Stop[] = kochiDefaultStops;
 const DashboardContext = createContext<DashboardContextType | undefined>(undefined);
 
 export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [stops, setStops]                   = useState<Stop[]>(defaultStops);
-  const [optimizing, setOptimizing]         = useState(false);
-  const [optimized, setOptimized]           = useState(false);
+  const [stops, setStops] = useState<Stop[]>(defaultStops);
+  const [optimizing, setOptimizing] = useState(false);
+  const [optimized, setOptimized] = useState(false);
   const [addStopRequested, setAddStopRequested] = useState(false);
 
   // Stat card values
   const [distance, setDistance] = useState("--");
   const [duration, setDuration] = useState("--");
-  const [saved,    setSaved]    = useState("--");
+  const [saved, setSaved] = useState("--");
 
   // Header
-  const [pageTitle,    setPageTitle]    = useState("Overview");
+  const [pageTitle, setPageTitle] = useState("Overview");
   const [pageSubtitle, setPageSubtitle] = useState("Plan and optimize your route");
-  const [headerAction, setHeaderAction] = useState<React.ReactNode>(null);
 
   // Optimizer settings — hydrated from localStorage
   const [settings, setSettingsState] = useState<OptimizerSettings>(loadSettings);
@@ -118,14 +125,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSettingsState(newSettings);
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(newSettings));
-    } catch {}
-  }, []);
-
-  const clearSettings = useCallback(() => {
-    setSettingsState(DEFAULT_SETTINGS);
-    try {
-      localStorage.removeItem(SETTINGS_KEY);
-    } catch {}
+    } catch { }
   }, []);
 
   // Toast
@@ -145,7 +145,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const depotIndex = newStops.findIndex(s => s.isDepot);
     if (depotIndex > 0) {
       const depot = newStops[depotIndex];
-      const rest  = newStops.filter(s => !s.isDepot);
+      const rest = newStops.filter(s => !s.isDepot);
       setStops([depot, ...rest]);
     } else {
       setStops(newStops);
@@ -166,12 +166,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const addStopFromSearch = (name: string, address: string, lat: number, lng: number) => {
     const nextId = String(Math.max(...stops.map(s => parseInt(s.id) || 0), 0) + 1);
     const newStop: Stop = {
-      id:      nextId,
+      id: nextId,
       name,
       address,
       lat,   // real geocoded coordinate — never random
       lng,   // real geocoded coordinate — never random
-      eta:   "—",
+      eta: "—",
     };
     setStops(prev => [...prev, newStop]);
   };
@@ -187,18 +187,30 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setOptimizing(true);
 
     try {
-      const payload = stops.map(s => ({ lat: s.lat, lng: s.lng }));
-      const result  = await optimizeRoute(payload, {
+      // Ensure depot (if present) is always at index 0 before sending to /optimize
+      const depotIdx = stops.findIndex(s => s.isDepot);
+      const orderedInput =
+        depotIdx > 0
+          ? [stops[depotIdx], ...stops.filter((_, idx) => idx !== depotIdx)]
+          : stops;
+
+      const payload = orderedInput.map(s => ({ lat: s.lat, lng: s.lng }));
+      const result = await optimizeRoute(payload, {
         optimization_mode: settings.optimization_mode,
-        return_to_depot:   settings.return_to_depot,
-        max_stops:         settings.max_stops,
-        depot_address:     settings.depot_address,
+        return_to_depot: settings.return_to_depot,
+        max_stops: settings.max_stops,
       });
 
-      // Reorder the stops array using returned indices
-      const reordered = result.ordered_indices.map((i: number) => ({
-        ...stops[i],
-        eta: calculateEta(i, result.total_duration_minutes, result.ordered_indices.length),
+      const etas = computeCumulativeEtas(
+        result.ordered_indices.length,
+        result.leg_durations_seconds,
+        result.total_duration_minutes
+      );
+
+      // Reorder orderedInput using returned indices and assign cumulative ETAs by new position
+      const reordered = result.ordered_indices.map((i: number, pos: number) => ({
+        ...orderedInput[i],
+        eta: etas[pos],
       }));
       setStops(reordered);
 
@@ -214,21 +226,21 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       // Never blocks the optimize flow. User is notified of save outcome separately.
       const routeDate = new Date().toISOString().split("T")[0];
       createRoute({
-        name:             `Route — ${routeDate}`,
-        date:             routeDate,
-        status:           "completed",
-        stops:            reordered.map(s => ({
-          id:      s.id,
-          name:    s.name,
+        name: `Route — ${routeDate}`,
+        date: routeDate,
+        status: "completed",
+        stops: reordered.map(s => ({
+          id: s.id,
+          name: s.name,
           address: s.address,
-          lat:     s.lat,
-          lng:     s.lng,
-          eta:     s.eta ?? null,
+          lat: s.lat,
+          lng: s.lng,
+          eta: s.eta ?? null,
           isDepot: s.isDepot ?? false,
         })),
-        distance_km:      result.total_distance_km,
+        distance_km: result.total_distance_km,
         duration_minutes: result.total_duration_minutes,
-        saved_minutes:    result.saved_minutes,
+        saved_minutes: result.saved_minutes,
       })
         .then(() => showToast("Route saved to history", "info"))
         .catch(() => showToast("⚠ Route not saved — backend error", "info"));
@@ -254,8 +266,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         toast, showToast,
         pageTitle, setPageTitle,
         pageSubtitle, setPageSubtitle,
-        headerAction, setHeaderAction,
-        settings, setSettings, clearSettings,
+        settings, setSettings,
       }}
     >
       {children}

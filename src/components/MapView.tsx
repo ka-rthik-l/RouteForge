@@ -25,6 +25,7 @@ interface NominatimResult {
 interface MapViewProps {
   stops: Stop[];
   optimized: boolean;
+  returnToDepot?: boolean;
   onStopMove: (id: string, lat: number, lng: number) => void;
   showBadge?: boolean;
   savedLabel?: string;
@@ -47,11 +48,11 @@ function createMarkerIcon(label: string, isDepot: boolean): L.DivIcon {
   });
 }
 
-async function fetchRouteGeometry(stops: Stop[]): Promise<L.LatLngTuple[]> {
+async function fetchRouteGeometry(stops: Stop[], returnToDepot = true): Promise<L.LatLngTuple[]> {
   if (stops.length < 2) return [];
   const coords = stops.map((s) => `${s.lng},${s.lat}`).join(";");
-  const closed = `${coords};${stops[0].lng},${stops[0].lat}`;
-  const url = `https://router.project-osrm.org/route/v1/driving/${closed}?overview=full&geometries=geojson`;
+  const routeCoords = returnToDepot ? `${coords};${stops[0].lng},${stops[0].lat}` : coords;
+  const url = `https://router.project-osrm.org/route/v1/driving/${routeCoords}?overview=full&geometries=geojson`;
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error("OSRM route failed");
@@ -61,7 +62,7 @@ async function fetchRouteGeometry(stops: Stop[]): Promise<L.LatLngTuple[]> {
     return ring.map(([lng, lat]) => [lat, lng] as L.LatLngTuple);
   } catch {
     const fallback = stops.map((s) => [s.lat, s.lng] as L.LatLngTuple);
-    if (fallback.length > 1) fallback.push(fallback[0]);
+    if (returnToDepot && fallback.length > 1) fallback.push(fallback[0]);
     return fallback;
   }
 }
@@ -71,6 +72,7 @@ async function fetchRouteGeometry(stops: Stop[]): Promise<L.LatLngTuple[]> {
 export function MapView({
   stops,
   optimized,
+  returnToDepot = true,
   onStopMove,
   showBadge = false,
   savedLabel = "",
@@ -184,7 +186,7 @@ export function MapView({
     }
 
     let cancelled = false;
-    fetchRouteGeometry(stops).then((coords) => {
+    fetchRouteGeometry(stops, returnToDepot).then((coords) => {
       if (cancelled || !mapRef.current) return;
 
       polylineRef.current?.remove();
@@ -221,7 +223,7 @@ export function MapView({
     });
 
     return () => { cancelled = true; };
-  }, [stops, optimized, fitToStops]);
+  }, [stops, optimized, returnToDepot, fitToStops]);
 
   // ── Nominatim search handler ────────────────────────────────────────────────
   const handleQueryChange = (val: string) => {

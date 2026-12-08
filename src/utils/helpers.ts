@@ -25,28 +25,3 @@ export function formatDate(dateStr: string): string {
     year: 'numeric',
   })
 }
-
-/**
- * Generates a short random collision-resistant ID (not cryptographically secure).
- * Suitable for client-side temporary IDs before a backend assigns a real one.
- * @example generateId() → "lf2k4j9x8z2"
- */
-export function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2)
-}
-
-/**
- * Rounds a number to a given number of decimal places.
- * @example round(34.2567, 1) → 34.3
- */
-export function round(value: number, decimals = 1): number {
-  return Math.round(value * 10 ** decimals) / 10 ** decimals
-}
-
-/**
- * Clamps a number between a min and max value.
- * @example clamp(110, 0, 100) → 100
- */
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
-}

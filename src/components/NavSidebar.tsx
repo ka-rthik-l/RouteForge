@@ -2,19 +2,15 @@ import { Link } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   Route as RouteIcon,
-  Truck,
-  MapPin,
   BarChart3,
   Settings,
 } from "lucide-react";
 
 const navItems = [
-  { label: "Overview", to: "/dashboard", icon: LayoutDashboard, iconClass: "ti-layout-dashboard" },
-  { label: "Routes", to: "/routes", icon: RouteIcon, iconClass: "ti-route" },
-  { label: "Fleet", to: "/fleet", icon: Truck, iconClass: "ti-truck" },
-  { label: "Stops", to: "/stops", icon: MapPin, iconClass: "ti-map-pin" },
-  { label: "Analytics", to: "/analytics", icon: BarChart3, iconClass: "ti-chart-bar" },
-  { label: "Settings", to: "/settings", icon: Settings, iconClass: "ti-settings" },
+  { label: "Overview", to: "/dashboard", icon: LayoutDashboard },
+  { label: "Routes", to: "/routes", icon: RouteIcon },
+  { label: "Analytics", to: "/analytics", icon: BarChart3 },
+  { label: "Settings", to: "/settings", icon: Settings },
 ];
 
 export function NavSidebar() {
@@ -83,7 +79,7 @@ export function NavSidebar() {
                       },
                     }}
                   >
-                    <span className={`flex items-center justify-center ${item.iconClass}`}>
+                    <span className="flex items-center justify-center">
                       <Icon size={16} />
                     </span>
                     {item.label}

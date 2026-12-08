@@ -12,7 +12,7 @@ export function Topbar() {
   const {
     optimizing, optimized, handleOptimize,
     stops, setStops, showToast,
-    pageTitle, pageSubtitle, headerAction,
+    pageTitle, pageSubtitle,
   } = useDashboard();
 
   // ── Fix 1: Import CSV ──────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ export function Topbar() {
 
       {/* Right — actions */}
       <div className="flex items-center gap-2">
-        {isDashboard ? (
+        {isDashboard && (
           <>
             {/* Hidden file input for CSV import */}
             <input
@@ -155,8 +155,6 @@ export function Topbar() {
               )}
             </button>
           </>
-        ) : (
-          headerAction
         )}
       </div>
     </header>

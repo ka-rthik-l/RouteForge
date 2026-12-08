@@ -9,19 +9,12 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as StopsRouteImport } from './routes/stops'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as RoutesRouteImport } from './routes/routes'
-import { Route as FleetRouteImport } from './routes/fleet'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as IndexRouteImport } from './routes/index'
 
-const StopsRoute = StopsRouteImport.update({
-  id: '/stops',
-  path: '/stops',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -30,11 +23,6 @@ const SettingsRoute = SettingsRouteImport.update({
 const RoutesRoute = RoutesRouteImport.update({
   id: '/routes',
   path: '/routes',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FleetRoute = FleetRouteImport.update({
-  id: '/fleet',
-  path: '/fleet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -57,79 +45,42 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
-  '/fleet': typeof FleetRoute
   '/routes': typeof RoutesRoute
   '/settings': typeof SettingsRoute
-  '/stops': typeof StopsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
-  '/fleet': typeof FleetRoute
   '/routes': typeof RoutesRoute
   '/settings': typeof SettingsRoute
-  '/stops': typeof StopsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
-  '/fleet': typeof FleetRoute
   '/routes': typeof RoutesRoute
   '/settings': typeof SettingsRoute
-  '/stops': typeof StopsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/analytics'
-    | '/dashboard'
-    | '/fleet'
-    | '/routes'
-    | '/settings'
-    | '/stops'
+  fullPaths: '/' | '/analytics' | '/dashboard' | '/routes' | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/analytics'
-    | '/dashboard'
-    | '/fleet'
-    | '/routes'
-    | '/settings'
-    | '/stops'
-  id:
-    | '__root__'
-    | '/'
-    | '/analytics'
-    | '/dashboard'
-    | '/fleet'
-    | '/routes'
-    | '/settings'
-    | '/stops'
+  to: '/' | '/analytics' | '/dashboard' | '/routes' | '/settings'
+  id: '__root__' | '/' | '/analytics' | '/dashboard' | '/routes' | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalyticsRoute: typeof AnalyticsRoute
   DashboardRoute: typeof DashboardRoute
-  FleetRoute: typeof FleetRoute
   RoutesRoute: typeof RoutesRoute
   SettingsRoute: typeof SettingsRoute
-  StopsRoute: typeof StopsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/stops': {
-      id: '/stops'
-      path: '/stops'
-      fullPath: '/stops'
-      preLoaderRoute: typeof StopsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -142,13 +93,6 @@ declare module '@tanstack/react-router' {
       path: '/routes'
       fullPath: '/routes'
       preLoaderRoute: typeof RoutesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/fleet': {
-      id: '/fleet'
-      path: '/fleet'
-      fullPath: '/fleet'
-      preLoaderRoute: typeof FleetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -179,10 +123,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalyticsRoute: AnalyticsRoute,
   DashboardRoute: DashboardRoute,
-  FleetRoute: FleetRoute,
   RoutesRoute: RoutesRoute,
   SettingsRoute: SettingsRoute,
-  StopsRoute: StopsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

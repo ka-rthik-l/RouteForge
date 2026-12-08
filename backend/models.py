@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, field_validator, model_validator
-from typing import List, Annotated, Optional
+from typing import List, Annotated
 
 
 class Coordinate(BaseModel):
@@ -13,7 +13,6 @@ class OptimizeRequest(BaseModel):
     optimization_mode: str = Field(default="Balanced", pattern="^(Fast|Balanced|Best)$")
     return_to_depot: bool = True
     max_stops: int = Field(default=25, ge=1, le=50)
-    depot_address: Optional[str] = None
 
     @model_validator(mode='after')
     def validate_stop_count(self):
@@ -24,27 +23,17 @@ class OptimizeRequest(BaseModel):
         return self
 
 
-class Waypoint(BaseModel):
-    lat: float
-    lng: float
-
-
 class OptimizeResponse(BaseModel):
     ordered_indices: List[int]
     total_distance_km: float
     total_duration_minutes: int
     saved_minutes: int
-    waypoints: List[Waypoint]
+    leg_durations_seconds: List[int] = Field(default_factory=list)
 
 
 class HealthResponse(BaseModel):
     status: str
     version: str = "1.0.0"
-
-
-class ErrorResponse(BaseModel):
-    detail: str
-    code: str
 
 
 class SavedRoute(BaseModel):
@@ -98,74 +87,10 @@ class RouteDetail(BaseModel):
         from_attributes = True
 
 
-class ApiStop(BaseModel):
-    id: str
-    name: str
-    address: str
-    zone: str
-    lat: float
-    lng: float
-    visits: int
-    last_used: str
-    eta: str | None = None
-    isDepot: bool = False
-
-    class Config:
-        from_attributes = True
-
-
-class StopCreate(BaseModel):
-    name: str
-    address: str
-    zone: str
-    lat: float
-    lng: float
-    visits: int = 0
-    last_used: str = "Today"
-    eta: str | None = None
-    isDepot: bool = False
-
-
-class StopPatch(BaseModel):
-    name: str | None = None
-    address: str | None = None
-    zone: str | None = None
-    lat: float | None = None
-    lng: float | None = None
-    visits: int | None = None
-    last_used: str | None = None
-    eta: str | None = None
-    isDepot: bool | None = None
-
-
-class DriverCreate(BaseModel):
-    name: str
-    role: str
-    status: str
-    vehicle: str
-    plate: str
-    routes_count: int = 0
-    joined: str
-
-
-class DriverResponse(BaseModel):
-    id: str
-    name: str
-    role: str
-    status: str
-    vehicle: str
-    plate: str
-    routes_count: int
-    joined: str
-
-    class Config:
-        from_attributes = True
-
-
 class AnalyticsSummary(BaseModel):
     total_routes: int
     total_time_saved_minutes: int
-    total_km_saved: float
+    total_km: float
     avg_stops: float
     daily_savings: List[int]
     daily_km: List[float]

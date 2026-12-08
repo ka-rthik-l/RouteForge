@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useDashboard } from "@/components/DashboardContext";
 import { checkHealth } from "@/utils/api";
 import { DEFAULT_SETTINGS } from "@/utils/api";
@@ -16,11 +17,11 @@ export const Route = createFileRoute("/settings")({
 
 // ─── Reusable sub-components ──────────────────────────────────────────────────
 
-function SectionCard({ title, subtitle, children, danger }: { title: string; subtitle?: string; children: React.ReactNode; danger?: boolean }) {
+function SectionCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div style={{ background: danger ? "rgba(220,38,38,0.04)" : "white", borderRadius: "14px", border: `0.5px solid ${danger ? "rgba(220,38,38,0.2)" : "var(--rf-border)"}`, padding: "20px 24px", marginBottom: "16px" }}>
+    <div style={{ background: "white", borderRadius: "14px", border: "0.5px solid var(--rf-border)", padding: "20px 24px", marginBottom: "16px" }}>
       <div style={{ marginBottom: "16px" }}>
-        <p style={{ fontSize: "13px", fontWeight: 600, color: danger ? "#DC2626" : "var(--rf-dark)", textTransform: "uppercase", letterSpacing: "0.07em", margin: 0 }}>{title}</p>
+        <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--rf-dark)", textTransform: "uppercase", letterSpacing: "0.07em", margin: 0 }}>{title}</p>
         {subtitle && <p style={{ fontSize: "12px", color: "var(--rf-muted)", marginTop: "3px" }}>{subtitle}</p>}
       </div>
       {children}
@@ -81,24 +82,16 @@ function StatusDot({ connected, checking }: { connected: boolean | null; checkin
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function SettingsPage() {
-  const { setPageTitle, setPageSubtitle, setHeaderAction, settings, setSettings, clearSettings, showToast } = useDashboard();
+  const { setPageTitle, setPageSubtitle, settings, setSettings } = useDashboard();
 
   // Local editing state — initialized from shared context, committed only on "Save"
-  const [depot,       setDepot]       = useState(settings.depot_address);
-  const [optimMode,   setOptimMode]   = useState<"Fast" | "Balanced" | "Best">(settings.optimization_mode);
+  const [optimMode, setOptimMode] = useState<"Fast" | "Balanced" | "Best">(settings.optimization_mode);
   const [returnDepot, setReturnDepot] = useState(settings.return_to_depot);
-  const [maxStops,    setMaxStops]    = useState(String(settings.max_stops));
-
-  // Display
-  const [distUnits,   setDistUnits]   = useState("km");
-  const [timeFormat,  setTimeFormat]  = useState("24h");
+  const [maxStops, setMaxStops] = useState(String(settings.max_stops));
 
   // Connection check
-  const [checking,    setChecking]    = useState(false);
-  const [connected,   setConnected]   = useState<boolean | null>(null);
-
-  // Danger zone
-  const [clearConfirm, setClearConfirm] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [connected, setConnected] = useState<boolean | null>(null);
 
   // Save feedback
   const [saved, setSaved] = useState(false);
@@ -106,12 +99,10 @@ function SettingsPage() {
   useEffect(() => {
     setPageTitle("Settings");
     setPageSubtitle("Preferences and configuration");
-    setHeaderAction(null);
-  }, [setPageTitle, setPageSubtitle, setHeaderAction]);
+  }, [setPageTitle, setPageSubtitle]);
 
-  // Keep local state in sync if context settings change externally (e.g. clearSettings)
+  // Keep local state in sync if context settings change externally
   useEffect(() => {
-    setDepot(settings.depot_address);
     setOptimMode(settings.optimization_mode);
     setReturnDepot(settings.return_to_depot);
     setMaxStops(String(settings.max_stops));
@@ -134,24 +125,11 @@ function SettingsPage() {
     const parsed = Number(maxStops);
     setSettings({
       optimization_mode: optimMode,
-      return_to_depot:   returnDepot,
-      max_stops:         isNaN(parsed) || parsed < 1 ? DEFAULT_SETTINGS.max_stops : Math.min(parsed, 50),
-      depot_address:     depot.trim() || DEFAULT_SETTINGS.depot_address,
+      return_to_depot: returnDepot,
+      max_stops: isNaN(parsed) || parsed < 1 ? DEFAULT_SETTINGS.max_stops : Math.min(parsed, 50),
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
-  }
-
-  function handleClear() {
-    if (!clearConfirm) {
-      setClearConfirm(true);
-      setTimeout(() => setClearConfirm(false), 4000);
-      return;
-    }
-    // Second click: actually clear
-    clearSettings();           // resets context + removes localStorage key
-    setClearConfirm(false);
-    showToast("Settings cleared and reset to defaults", "info");
   }
 
   return (
@@ -161,11 +139,8 @@ function SettingsPage() {
 
         {/* Section 1 — Route preferences */}
         <SectionCard title="Route preferences">
-          <SettingRow label="Depot address" description="Starting and ending point of all routes">
-            <SettingInput value={depot} onChange={setDepot} width={200} />
-          </SettingRow>
           <SettingRow label="Optimization mode" description="Algorithm strategy for route solving">
-            <SegmentedControl options={["Fast","Balanced","Best"]} value={optimMode} onChange={v => setOptimMode(v as "Fast" | "Balanced" | "Best")} />
+            <SegmentedControl options={["Fast", "Balanced", "Best"]} value={optimMode} onChange={v => setOptimMode(v as "Fast" | "Balanced" | "Best")} />
           </SettingRow>
           <SettingRow label="Return to depot" description="Route must end at the starting point">
             <Toggle on={returnDepot} onChange={setReturnDepot} />
@@ -175,27 +150,8 @@ function SettingsPage() {
           </SettingRow>
         </SectionCard>
 
-        {/* Section 2 — Display */}
-        <SectionCard title="Display">
-          <SettingRow label="Distance units" description="Unit shown on route stats and cards">
-            <SegmentedControl options={["km","miles"]} value={distUnits} onChange={setDistUnits} />
-          </SettingRow>
-          <SettingRow label="Time format" description="Clock format across the app">
-            <SegmentedControl options={["24h","12h"]} value={timeFormat} onChange={setTimeFormat} />
-          </SettingRow>
-          <SettingRow label="Theme" description="Interface colour scheme" last>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <span style={{ background: "var(--rf-surface)", border: "1px solid var(--rf-border)", borderRadius: "99px", padding: "4px 12px", fontSize: "12px", fontWeight: 500, color: "var(--rf-primary)" }}>Light</span>
-              <span style={{ fontSize: "11px", color: "var(--rf-muted)" }}>Dark mode coming soon</span>
-            </div>
-          </SettingRow>
-        </SectionCard>
-
-        {/* Section 3 — API connection */}
-        <SectionCard title="API connection" subtitle="RouteForge uses these services for optimization">
-          <SettingRow label="OSRM routing API" description="router.project-osrm.org">
-            <StatusDot connected={true} checking={false} />
-          </SettingRow>
+        {/* Section 2 — API connection */}
+        <SectionCard title="API connection" subtitle="RouteForge uses this service for optimization">
           <SettingRow label="OR-Tools backend" description="localhost:8000/health" last>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <StatusDot connected={connected} checking={checking} />
@@ -204,19 +160,10 @@ function SettingsPage() {
                 disabled={checking}
                 style={{ border: "1px solid var(--rf-border)", borderRadius: "6px", padding: "4px 10px", fontSize: "11px", color: "var(--rf-muted)", background: "white", cursor: checking ? "not-allowed" : "pointer", display: "inline-flex", alignItems: "center", gap: "4px", opacity: checking ? 0.7 : 1 }}
               >
-                {checking && <i className="ti ti-loader-2 spin" style={{ fontSize: "11px" }} />}
+                {checking && <Loader2 size={11} className="spin" />}
                 {checking ? "Checking..." : "Check connection"}
               </button>
             </div>
-          </SettingRow>
-        </SectionCard>
-
-        {/* Section 4 — Danger zone */}
-        <SectionCard title="Danger zone" danger>
-          <SettingRow label="Clear all route data" description="Removes saved settings and resets to defaults" last>
-            <button onClick={handleClear} style={{ border: "1px solid #FCA5A5", color: clearConfirm ? "#7F1D1D" : "#DC2626", borderColor: clearConfirm ? "#F87171" : "#FCA5A5", borderRadius: "6px", padding: "6px 14px", fontSize: "13px", fontWeight: clearConfirm ? 600 : 400, background: clearConfirm ? "rgba(220,38,38,0.06)" : "transparent", cursor: "pointer", transition: "all 0.2s ease", whiteSpace: "nowrap" }}>
-              {clearConfirm ? "Are you sure? Click again to confirm" : "Clear data"}
-            </button>
           </SettingRow>
         </SectionCard>
 

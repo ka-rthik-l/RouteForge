@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Navbar } from "@/components/Navbar";
+import { Navbar, GITHUB_URL } from "@/components/Navbar";
 import { ArrowDown, Cpu, MapPin, Map, Zap, Atom } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -65,7 +65,7 @@ function Index() {
             lineHeight: 1.6
           }}
         >
-          RouteForge finds the optimal delivery order for 10+ stops using real road times — cutting drive time by up to 35%.
+          RouteForge finds the optimal delivery order across your stops using real road driving times from OSRM and Google OR-Tools.
         </p>
         
         {/* Buttons */}
@@ -82,40 +82,6 @@ function Index() {
           >
             Launch app →
           </Link>
-          <button
-            className="rounded-full font-medium transition-colors hover:bg-white/5 inline-flex items-center justify-center"
-            style={{ 
-              backgroundColor: "transparent", 
-              border: "1px solid rgba(255,255,255,0.3)", 
-              color: "white", 
-              padding: "14px 32px", 
-              fontSize: "16px" 
-            }}
-          >
-            See how it works
-          </button>
-        </div>
-        
-        {/* Map Placeholder */}
-        <div 
-          className="w-full flex items-center justify-center mt-12 shadow-2xl relative overflow-hidden"
-          style={{ 
-            backgroundColor: "#1a0a02", 
-            border: "1px solid rgba(234,88,12,0.3)", 
-            height: "340px", 
-            maxWidth: "860px",
-            borderRadius: "20px"
-          }}
-        >
-          <div 
-            className="absolute inset-0" 
-            style={{ 
-              background: "radial-gradient(circle at center, rgba(234,88,12,0.15) 0%, transparent 70%)" 
-            }}
-          />
-          <span style={{ color: "rgba(234,88,12,0.5)", fontFamily: "monospace", letterSpacing: "1px", zIndex: 10 }}>
-            [ Interactive map loads here ]
-          </span>
         </div>
         
         {/* Scroll Indicator */}
@@ -166,7 +132,7 @@ function Index() {
                 marginTop: "24px"
               }}
             >
-              Try it free →
+              Open planner →
             </Link>
           </div>
 
@@ -180,7 +146,7 @@ function Index() {
                 fontWeight: 400 
               }}
             >
-              RouteForge is a route optimization engine that solves the same problem Amazon and DPD tackle millions of times per day — finding the fastest sequence to visit 10 or more delivery stops. It uses real road driving times from OSRM and Google OR-Tools to cut unnecessary distance, saving drivers 20–40 minutes per shift.
+              RouteForge is a route optimization engine that solves the Travelling Salesman Problem to find an efficient sequence for your delivery stops. It uses real road driving times and distances from OSRM alongside Google OR-Tools to reduce unnecessary driving.
             </p>
           </div>
         </div>
@@ -188,6 +154,7 @@ function Index() {
 
       {/* Features Section */}
       <section 
+        id="features"
         className="w-full flex justify-center"
         style={{ 
           backgroundColor: "var(--rf-bg)", 
@@ -247,10 +214,10 @@ function Index() {
             }}
           >
             <h3 style={{ fontSize: "22px", fontWeight: 600, color: "white" }}>
-              Instant results
+              OR-Tools solver
             </h3>
             <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.65)", lineHeight: 1.5 }}>
-              10+ stops optimized in under a second. Powered by Google OR-Tools, the same solver used in production logistics systems.
+              Powered by Google OR-Tools with configurable Fast, Balanced, and Best modes for both closed loops and open routes.
             </p>
           </div>
 
@@ -279,6 +246,7 @@ function Index() {
 
       {/* Logo Bar Section */}
       <section 
+        id="tech-stack"
         className="w-full flex justify-center border-y"
         style={{ 
           backgroundColor: "white", 
@@ -328,6 +296,7 @@ function Index() {
 
       {/* How It Works Section */}
       <section 
+        id="how-it-works"
         className="w-full flex justify-center"
         style={{ 
           backgroundColor: "var(--rf-bg)", 
@@ -388,10 +357,10 @@ function Index() {
                 </div>
                 <div>
                   <h4 style={{ fontWeight: 600, color: "var(--rf-dark)", fontSize: "16px", marginBottom: "4px" }}>
-                    Drop your stops
+                    Add your stops
                   </h4>
                   <p style={{ color: "var(--rf-muted)", fontSize: "14px", lineHeight: 1.5 }}>
-                    Type any address or click the map to place a delivery pin. Add as many stops as you need.
+                    Search any address in the map search bar or import a list of stops from a CSV file.
                   </p>
                 </div>
               </div>
@@ -443,78 +412,10 @@ function Index() {
                     Drive the route
                   </h4>
                   <p style={{ color: "var(--rf-muted)", fontSize: "14px", lineHeight: 1.5 }}>
-                    Your optimized route appears on the map instantly. Export it or share a link with the driver.
+                    Your optimized route appears on the map with stop-by-stop ETAs and is saved to your route history.
                   </p>
                 </div>
               </div>
-            </div>
-          </div>
-
-          {/* RIGHT Column */}
-          <div 
-            style={{ 
-              flex: 4.5,
-              backgroundColor: "var(--rf-dark)",
-              borderRadius: "20px",
-              padding: "32px",
-              minHeight: "420px",
-              display: "flex",
-              flexDirection: "column"
-            }}
-          >
-            <div 
-              style={{ 
-                fontSize: "12px", 
-                color: "rgba(255,255,255,0.5)", 
-                textTransform: "uppercase", 
-                letterSpacing: "0.08em",
-                marginBottom: "24px"
-              }}
-            >
-              Before vs after
-            </div>
-
-            <div className="flex flex-col gap-4 mb-auto">
-              {/* Naive Route */}
-              <div 
-                className="flex items-center justify-center"
-                style={{
-                  height: "120px",
-                  borderRadius: "12px",
-                  backgroundColor: "rgba(220,38,38,0.15)",
-                  border: "1px solid rgba(220,38,38,0.3)"
-                }}
-              >
-                <span style={{ color: "#FCA5A5", fontWeight: 500 }}>Naive order — 1h 58m</span>
-              </div>
-
-              {/* Optimized Route */}
-              <div 
-                className="flex items-center justify-center"
-                style={{
-                  height: "120px",
-                  borderRadius: "12px",
-                  backgroundColor: "rgba(22,163,74,0.15)",
-                  border: "1px solid rgba(22,163,74,0.3)"
-                }}
-              >
-                <span style={{ color: "#86EFAC", fontWeight: 500 }}>Optimized — 1h 17m</span>
-              </div>
-            </div>
-
-            <div 
-              className="self-start inline-flex items-center justify-center"
-              style={{
-                backgroundColor: "var(--rf-primary)",
-                color: "white",
-                borderRadius: "9999px",
-                padding: "8px 20px",
-                fontSize: "14px",
-                fontWeight: 600,
-                marginTop: "32px"
-              }}
-            >
-              You saved 41 minutes →
             </div>
           </div>
         </div>
@@ -550,7 +451,7 @@ function Index() {
             lineHeight: 1.1
           }}
         >
-          Try RouteForge free. Right now.
+          Ready to plan your route?
         </h2>
         
         <p 
@@ -562,7 +463,7 @@ function Index() {
             lineHeight: 1.6
           }}
         >
-          Drop in your stops, hit optimize, and see the fastest route in under a second.
+          Add your stops, run the optimizer, and view the ordered route on the map.
         </p>
         
         <Link
@@ -595,9 +496,9 @@ function Index() {
         </div>
         
         <div className="flex items-center mt-4 sm:mt-0" style={{ gap: "24px" }}>
-          <a href="#" className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>GitHub</a>
-          <a href="#" className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>How it works</a>
-          <a href="#" className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>Tech stack</a>
+          <a href={GITHUB_URL} className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>GitHub</a>
+          <a href="#how-it-works" className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>How it works</a>
+          <a href="#tech-stack" className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>Tech stack</a>
         </div>
       </footer>
     </div>

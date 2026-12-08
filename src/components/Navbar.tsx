@@ -1,11 +1,13 @@
 import { Route } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
+export const GITHUB_URL = "https://github.com/your-username/RouteForge";
+
 const navLinks = [
   { label: "How it works", href: "#how-it-works" },
   { label: "Features", href: "#features" },
   { label: "Tech stack", href: "#tech-stack" },
-  { label: "GitHub", href: "https://github.com" },
+  { label: "GitHub", href: GITHUB_URL },
 ];
 
 export function Navbar() {

@@ -1,7 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { MapPin, Route as RouteIcon, Clock, TrendingDown, Loader2, Filter, X, AlertTriangle } from "lucide-react";
 import { useDashboard } from "@/components/DashboardContext";
 import { getSavedRoutes, getRouteById, SavedRoute } from "@/utils/api";
+import { formatMinutes, formatDate } from "@/utils/helpers";
 
 export const Route = createFileRoute("/routes")({
   head: () => ({
@@ -26,22 +28,16 @@ interface RouteCard {
   saved: string;
 }
 
-function formatDuration(mins: number): string {
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
-}
-
 function toCard(r: SavedRoute): RouteCard {
   return {
-    id:       r.id,
-    date:     r.date,
-    status:   r.status === "completed" ? "Completed" : "Draft",
-    name:     r.name,
-    stops:    r.stops,
-    km:       r.distance_km,
-    duration: formatDuration(r.duration_minutes),
-    saved:    r.saved_minutes > 0 ? `${r.saved_minutes} min` : "—",
+    id: r.id,
+    date: r.date,
+    status: r.status === "completed" ? "Completed" : "Draft",
+    name: r.name,
+    stops: r.stops,
+    km: r.distance_km,
+    duration: formatMinutes(r.duration_minutes),
+    saved: r.saved_minutes > 0 ? `${r.saved_minutes} min` : "—",
   };
 }
 
@@ -61,15 +57,15 @@ function PillButton({ label, active, onClick }: { label: string; active: boolean
     <button
       onClick={onClick}
       style={{
-        background:   active ? "var(--rf-primary)" : "var(--rf-surface)",
-        color:        active ? "white" : "var(--rf-muted)",
-        border:       "none",
+        background: active ? "var(--rf-primary)" : "var(--rf-surface)",
+        color: active ? "white" : "var(--rf-muted)",
+        border: "none",
         borderRadius: "99px",
-        padding:      "4px 14px",
-        fontSize:     "12px",
-        fontWeight:   active ? 500 : 400,
-        cursor:       "pointer",
-        transition:   "all 0.15s ease",
+        padding: "4px 14px",
+        fontSize: "12px",
+        fontWeight: active ? 500 : 400,
+        cursor: "pointer",
+        transition: "all 0.15s ease",
       }}
     >
       {label}
@@ -87,7 +83,7 @@ function RouteCardItem({
   loading: boolean;
 }) {
   const isCompleted = card.status === "Completed";
-  const displayDate = new Date(card.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const displayDate = formatDate(card.date);
 
   return (
     <div style={{ background: "white", borderRadius: "14px", border: "1px solid var(--rf-border)", padding: "18px 20px", display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -103,12 +99,12 @@ function RouteCardItem({
       {/* ROW 3 — pills */}
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
         {[
-          { icon: "ti-map-pin", text: `${card.stops} stops` },
-          { icon: "ti-road",    text: card.km > 0 ? `${card.km} km` : "—" },
-          { icon: "ti-clock",   text: card.duration !== "0m" ? card.duration : "—" },
-        ].map(p => (
-          <span key={p.icon} style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "var(--rf-surface)", borderRadius: "99px", padding: "4px 12px", fontSize: "12px", color: "var(--rf-muted)" }}>
-            <i className={`ti ${p.icon}`} style={{ fontSize: "12px" }} />{p.text}
+          { icon: <MapPin size={12} />, text: `${card.stops} stops` },
+          { icon: <RouteIcon size={12} />, text: card.km > 0 ? `${card.km} km` : "—" },
+          { icon: <Clock size={12} />, text: card.duration !== "0m" ? card.duration : "—" },
+        ].map((p, idx) => (
+          <span key={idx} style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "var(--rf-surface)", borderRadius: "99px", padding: "4px 12px", fontSize: "12px", color: "var(--rf-muted)" }}>
+            {p.icon}{p.text}
           </span>
         ))}
       </div>
@@ -116,23 +112,16 @@ function RouteCardItem({
       {/* ROW 4 — savings + actions */}
       <div style={{ borderTop: "1px solid var(--rf-border)", paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "12px", color: "var(--rf-accent)" }}>
-          <i className="ti ti-trending-down" style={{ fontSize: "13px" }} />
+          <TrendingDown size={13} />
           {card.saved !== "—" ? `Saved ${card.saved} vs naive` : "Draft"}
         </span>
         <div style={{ display: "flex", gap: "6px" }}>
           <button
             onClick={() => onLoad(card)}
             disabled={loading}
-            style={{ border: "1px solid var(--rf-border)", borderRadius: "8px", padding: "5px 12px", fontSize: "12px", color: "var(--rf-dark)", background: "transparent", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1 }}
-          >
-            View map
-          </button>
-          <button
-            onClick={() => onLoad(card)}
-            disabled={loading}
             style={{ background: "var(--rf-primary)", border: "none", borderRadius: "8px", padding: "5px 12px", fontSize: "12px", fontWeight: 500, color: "white", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1, display: "inline-flex", alignItems: "center", gap: "5px" }}
           >
-            {loading && <i className="ti ti-loader-2 spin" style={{ fontSize: "11px" }} />}
+            {loading && <Loader2 size={11} className="spin" />}
             {loading ? "Loading…" : "Load route"}
           </button>
         </div>
@@ -144,30 +133,29 @@ function RouteCardItem({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function RoutesPage() {
-  const { setPageTitle, setPageSubtitle, setHeaderAction, setStops, showToast } = useDashboard();
+  const { setPageTitle, setPageSubtitle, setStops, showToast } = useDashboard();
   const navigate = useNavigate();
 
-  const [routes,        setRoutes]        = useState<RouteCard[]>([]);
-  const [loading,       setLoading]       = useState(true);
-  const [fetchError,    setFetchError]    = useState<string | null>(null);
-  const [loadingRoute,  setLoadingRoute]  = useState<string | null>(null);
+  const [routes, setRoutes] = useState<RouteCard[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [loadingRoute, setLoadingRoute] = useState<string | null>(null);
 
   // Filter state
-  const [search,        setSearch]        = useState("");
-  const [filterOpen,    setFilterOpen]    = useState(false);
-  const [statusFilter,  setStatusFilter]  = useState<"all" | "Completed" | "Draft">("all");
-  const [dateFilter,    setDateFilter]    = useState<"all" | "week" | "month">("all");
+  const [search, setSearch] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "Completed" | "Draft">("all");
+  const [dateFilter, setDateFilter] = useState<"all" | "week" | "month">("all");
 
   useEffect(() => {
     setPageTitle("Saved routes");
     setPageSubtitle("View and manage past routes");
-    setHeaderAction(null);
-  }, [setPageTitle, setPageSubtitle, setHeaderAction]);
+  }, [setPageTitle, setPageSubtitle]);
 
   useEffect(() => {
     getSavedRoutes()
       .then(data => { setRoutes(data.map(toCard)); setLoading(false); })
-      .catch(err  => { setFetchError(err.message); setLoading(false); });
+      .catch(err => { setFetchError(err.message); setLoading(false); });
   }, []);
 
   const handleLoadRoute = async (card: RouteCard) => {
@@ -176,12 +164,12 @@ function RoutesPage() {
       const detail = await getRouteById(card.id);
       // Map RouteDetail.stops → frontend Stop[]
       setStops(detail.stops.map(s => ({
-        id:      s.id,
-        name:    s.name,
+        id: s.id,
+        name: s.name,
         address: s.address,
-        lat:     s.lat,
-        lng:     s.lng,
-        eta:     s.eta ?? undefined,
+        lat: s.lat,
+        lng: s.lng,
+        eta: s.eta ?? undefined,
         isDepot: s.isDepot ?? false,
       })));
       showToast(`Route loaded: ${card.name}`, "success");
@@ -196,14 +184,14 @@ function RoutesPage() {
   // Derived summary stats from real data
   const completedRoutes = routes.filter(r => r.status === "Completed");
   const avgSaved = completedRoutes.length
-    ? Math.round(completedRoutes.reduce((s, r) => s + parseFloat(r.saved) || 0, 0) / completedRoutes.length)
+    ? Math.round(completedRoutes.reduce((s, r) => s + (parseFloat(r.saved) || 0), 0) / completedRoutes.length)
     : 0;
   const totalKm = routes.reduce((s, r) => s + r.km, 0).toFixed(1);
 
   const summaryStats = [
-    { label: "Total routes",   value: loading ? "…" : String(routes.length) },
+    { label: "Total routes", value: loading ? "…" : String(routes.length) },
     { label: "Avg time saved", value: loading ? "…" : avgSaved > 0 ? `${avgSaved} min` : "—" },
-    { label: "Total km",       value: loading ? "…" : `${totalKm} km` },
+    { label: "Total km", value: loading ? "…" : `${totalKm} km` },
   ];
 
   // Combined filter
@@ -213,7 +201,7 @@ function RoutesPage() {
     .filter(r => {
       if (dateFilter === "all") return true;
       const date = new Date(r.date);
-      const now  = new Date();
+      const now = new Date();
       if (dateFilter === "week") {
         const weekAgo = new Date(now);
         weekAgo.setDate(now.getDate() - 7);
@@ -254,7 +242,7 @@ function RoutesPage() {
             onClick={() => setFilterOpen(p => !p)}
             style={{ display: "inline-flex", alignItems: "center", gap: "6px", border: "1px solid var(--rf-border)", borderRadius: "8px", padding: "7px 12px", fontSize: "13px", color: filterOpen ? "var(--rf-primary)" : "var(--rf-muted)", background: filterOpen ? "var(--rf-surface)" : "white", cursor: "pointer" }}
           >
-            <i className={`ti ${filterOpen ? "ti-x" : "ti-filter"}`} style={{ fontSize: "14px" }} />
+            {filterOpen ? <X size={14} /> : <Filter size={14} />}
             {filterOpen ? "Close" : "Filter"}
           </button>
         </div>
@@ -297,7 +285,7 @@ function RoutesPage() {
 
       {fetchError && !loading && (
         <div style={{ textAlign: "center", padding: "40px", color: "#DC2626", fontSize: "13px" }}>
-          <i className="ti ti-alert-triangle" style={{ fontSize: "18px", display: "block", marginBottom: "8px" }} />
+          <AlertTriangle size={18} style={{ display: "block", margin: "0 auto 8px" }} />
           Failed to load routes: {fetchError}
         </div>
       )}

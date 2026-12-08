@@ -28,21 +28,28 @@ def solve_tsp(
     depot_index: int = 0,
     time_limit_seconds: int = 5,
     optimization_mode: str = "Balanced",
+    return_to_depot: bool = True,
 ) -> Optional[List[int]]:
 
     n = len(duration_matrix)
 
     if n < 2:
-        return [0]
+        return [depot_index]
     if n == 2:
         # Fast-path: only two nodes, only one possible visit order
-        return [0, 1, 0]
+        other = 1 if depot_index == 0 else 0
+        return [depot_index, other, depot_index] if return_to_depot else [depot_index, other]
 
     config = _MODE_CONFIG.get(optimization_mode, _MODE_CONFIG["Balanced"])
 
-    # OR-Tools requires integers — scale by 10 to keep 1 decimal precision
+    # OR-Tools requires integers — scale by 10 to keep 1 decimal precision.
+    # For open routes (return_to_depot=False), zero out arcs returning to depot_index
+    # so the solver optimizes the open path without penalizing the final return leg.
     int_matrix = [
-        [int(duration_matrix[i][j] * 10) for j in range(n)]
+        [
+            0 if (not return_to_depot and j == depot_index) else int(duration_matrix[i][j] * 10)
+            for j in range(n)
+        ]
         for i in range(n)
     ]
 
@@ -70,7 +77,10 @@ def solve_tsp(
     solution = routing.SolveWithParameters(search_params)
 
     if not solution:
-        return list(range(n)) + [0]
+        fallback = [depot_index] + [i for i in range(n) if i != depot_index]
+        if return_to_depot:
+            fallback.append(depot_index)
+        return fallback
 
     route = []
     index = routing.Start(0)
@@ -78,7 +88,8 @@ def solve_tsp(
         node = manager.IndexToNode(index)
         route.append(node)
         index = solution.Value(routing.NextVar(index))
-    route.append(depot_index)
+    if return_to_depot:
+        route.append(depot_index)
 
     return route
 
@@ -86,7 +97,8 @@ def solve_tsp(
 def calculate_savings(
     original_order: List[int],
     optimized_order: List[int],
-    duration_matrix: List[List[float]]
+    duration_matrix: List[List[float]],
+    return_to_depot: bool = True,
 ) -> int:
 
     def total_duration(order: List[int]) -> float:
@@ -97,7 +109,8 @@ def calculate_savings(
                 total += duration_matrix[f][t]
         return total
 
-    naive = total_duration(original_order + [original_order[0]])
+    naive_order = original_order + [original_order[0]] if return_to_depot else original_order
+    naive = total_duration(naive_order)
     optimized = total_duration(optimized_order)
     saved_seconds = max(0, naive - optimized)
     return int(saved_seconds / 60)

@@ -26,17 +26,16 @@ function Dashboard() {
     addStopRequested,
     setStops,
     saved,
+    settings,
     showToast,
     setPageTitle,
     setPageSubtitle,
-    setHeaderAction
   } = useDashboard();
 
   useEffect(() => {
     setPageTitle("Overview");
     setPageSubtitle("Plan and optimize your route");
-    setHeaderAction(null);
-  }, [setPageTitle, setPageSubtitle, setHeaderAction]);
+  }, [setPageTitle, setPageSubtitle]);
 
   return (
     <div className="flex h-full w-full overflow-hidden" style={{ backgroundColor: "var(--rf-bg)" }}>
@@ -45,6 +44,7 @@ function Dashboard() {
         <MapView 
           stops={stops}
           optimized={optimized}
+          returnToDepot={settings.return_to_depot}
           onStopMove={(id, lat, lng) => {
             setStops(prev => prev.map(s => 
               s.id === id ? { ...s, lat, lng } : s

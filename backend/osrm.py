@@ -13,10 +13,10 @@ def build_coordinate_string(stops: List[Tuple[float, float]]) -> str:
     return ";".join(f"{lng},{lat}" for lat, lng in stops)
 
 
-def get_duration_matrix(stops: List[Tuple[float, float]]) -> List[List[float]]:
+def get_matrices(stops: List[Tuple[float, float]]) -> Tuple[List[List[float]], List[List[float]]]:
     coord_string = build_coordinate_string(stops)
     url = f"{OSRM_BASE_URL}/table/v1/driving/{coord_string}"
-    params = {"annotations": "duration"}
+    params = {"annotations": "duration,distance"}
 
     try:
         with httpx.Client(timeout=10.0) as client:
@@ -32,23 +32,23 @@ def get_duration_matrix(stops: List[Tuple[float, float]]) -> List[List[float]]:
     if data.get("code") != "Ok":
         raise ValueError(f"OSRM error: {data.get('message', 'Unknown')}")
 
-    matrix = data.get("durations")
-    if not matrix:
-        raise ValueError("OSRM returned empty duration matrix")
+    durations = data.get("durations")
+    distances = data.get("distances")
+    if not durations or not distances:
+        raise ValueError("OSRM returned empty duration or distance matrix")
 
     n = len(stops)
-    cleaned = []
+    cleaned_durations = []
+    cleaned_distances = []
     for i in range(n):
-        row = []
+        dur_row = []
+        dist_row = []
         for j in range(n):
-            val = matrix[i][j]
-            row.append(val if val is not None else 999999)
-        cleaned.append(row)
+            dur_val = durations[i][j]
+            dist_val = distances[i][j]
+            dur_row.append(dur_val if dur_val is not None else 999999)
+            dist_row.append(dist_val if dist_val is not None else 999999)
+        cleaned_durations.append(dur_row)
+        cleaned_distances.append(dist_row)
 
-    return cleaned
-
-
-def estimate_distance_km(duration_seconds: float) -> float:
-    # Approximate using 30 km/h average city speed
-    hours = duration_seconds / 3600
-    return round(hours * 30, 1)
+    return cleaned_durations, cleaned_distances
