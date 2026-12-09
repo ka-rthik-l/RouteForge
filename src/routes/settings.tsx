@@ -1,99 +1,33 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { useDashboard } from "@/components/DashboardContext";
-import { checkHealth } from "@/utils/api";
-import { DEFAULT_SETTINGS } from "@/utils/api";
+import { checkHealth, DEFAULT_SETTINGS } from "@/utils/api";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Settings — RouteForge" },
-      { name: "description", content: "Configure routing profiles, vehicle constraints, and API parameters." },
+      {
+        name: "description",
+        content: "Configure routing profiles, vehicle constraints, and API parameters.",
+      },
     ],
   }),
   component: SettingsPage,
 });
 
-// ─── Reusable sub-components ──────────────────────────────────────────────────
-
-function SectionCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
-  return (
-    <div style={{ background: "white", borderRadius: "14px", border: "0.5px solid var(--rf-border)", padding: "20px 24px", marginBottom: "16px" }}>
-      <div style={{ marginBottom: "16px" }}>
-        <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--rf-dark)", textTransform: "uppercase", letterSpacing: "0.07em", margin: 0 }}>{title}</p>
-        {subtitle && <p style={{ fontSize: "12px", color: "var(--rf-muted)", marginTop: "3px" }}>{subtitle}</p>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function SettingRow({ label, description, children, last }: { label: string; description: string; children: React.ReactNode; last?: boolean }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: last ? "none" : "0.5px solid var(--rf-border)", gap: "16px" }}>
-      <div>
-        <p style={{ fontSize: "14px", fontWeight: 500, color: "var(--rf-dark)", margin: 0 }}>{label}</p>
-        <p style={{ fontSize: "12px", color: "var(--rf-muted)", marginTop: "2px" }}>{description}</p>
-      </div>
-      <div style={{ flexShrink: 0 }}>{children}</div>
-    </div>
-  );
-}
-
-function SegmentedControl({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
-  return (
-    <div style={{ display: "inline-flex", background: "var(--rf-surface)", borderRadius: "8px", padding: "3px", gap: "2px" }}>
-      {options.map(opt => (
-        <button key={opt} onClick={() => onChange(opt)} style={{ fontSize: "12px", padding: "5px 12px", borderRadius: "6px", border: "none", cursor: "pointer", fontWeight: value === opt ? 600 : 400, background: value === opt ? "var(--rf-primary)" : "transparent", color: value === opt ? "white" : "var(--rf-muted)", transition: "all 0.15s ease" }}>
-          {opt}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button onClick={() => onChange(!on)} style={{ width: "40px", height: "22px", borderRadius: "11px", background: on ? "var(--rf-primary)" : "#D1D5DB", border: "none", cursor: "pointer", padding: "2px", display: "flex", alignItems: "center", justifyContent: on ? "flex-end" : "flex-start", transition: "background 0.2s ease", flexShrink: 0 }}>
-      <div style={{ width: "18px", height: "18px", borderRadius: "50%", background: "white", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
-    </button>
-  );
-}
-
-function SettingInput({ value, onChange, width, type = "text" }: { value: string | number; onChange: (v: string) => void; width?: number; type?: string }) {
-  return (
-    <input type={type} value={value} onChange={e => onChange(e.target.value)} style={{ width: width ? `${width}px` : "200px", border: "1px solid var(--rf-border)", borderRadius: "6px", padding: "6px 10px", fontSize: "13px", color: "var(--rf-text)", background: "white", outline: "none", boxSizing: "border-box" }} />
-  );
-}
-
-function StatusDot({ connected, checking }: { connected: boolean | null; checking: boolean }) {
-  const color = checking ? "#CA8A04" : connected === true ? "var(--rf-accent)" : "#CA8A04";
-  const label = checking ? "Checking..." : connected === true ? "Connected" : "Not connected";
-  const textColor = checking ? "#CA8A04" : connected === true ? "var(--rf-accent)" : "#CA8A04";
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-      <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: color, boxShadow: `0 0 0 2px ${color}33` }} />
-      <span style={{ fontSize: "13px", fontWeight: 500, color: textColor }}>{label}</span>
-    </div>
-  );
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
 function SettingsPage() {
   const { setPageTitle, setPageSubtitle, settings, setSettings } = useDashboard();
 
-  // Local editing state — initialized from shared context, committed only on "Save"
-  const [optimMode, setOptimMode] = useState<"Fast" | "Balanced" | "Best">(settings.optimization_mode);
+  const [optimMode, setOptimMode] = useState<"Fast" | "Balanced" | "Best">(
+    settings.optimization_mode,
+  );
   const [returnDepot, setReturnDepot] = useState(settings.return_to_depot);
   const [maxStops, setMaxStops] = useState(String(settings.max_stops));
 
-  // Connection check
   const [checking, setChecking] = useState(false);
   const [connected, setConnected] = useState<boolean | null>(null);
-
-  // Save feedback
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -101,7 +35,6 @@ function SettingsPage() {
     setPageSubtitle("Preferences and configuration");
   }, [setPageTitle, setPageSubtitle]);
 
-  // Keep local state in sync if context settings change externally
   useEffect(() => {
     setOptimMode(settings.optimization_mode);
     setReturnDepot(settings.return_to_depot);
@@ -132,45 +65,183 @@ function SettingsPage() {
     setTimeout(() => setSaved(false), 1500);
   }
 
+  const dotClass = checking
+    ? "bg-[var(--rf-warn)]"
+    : connected === true
+      ? "bg-[var(--rf-accent)]"
+      : connected === false
+        ? "bg-[var(--rf-danger)]"
+        : "bg-[var(--rf-muted)]";
+
+  const statusText = checking
+    ? "Checking..."
+    : connected === true
+      ? "Connected"
+      : connected === false
+        ? "Failed"
+        : "Not checked";
+
+  const statusTextClass = checking
+    ? "text-[var(--rf-warn)]"
+    : connected === true
+      ? "text-[var(--rf-accent)]"
+      : connected === false
+        ? "text-[var(--rf-danger)]"
+        : "text-[var(--rf-muted)]";
+
   return (
-    <div style={{ height: "100%", backgroundColor: "var(--rf-bg)", padding: "24px", overflowY: "auto", boxSizing: "border-box" }}>
-      <div style={{ maxWidth: "720px" }}>
-        <h1 style={{ fontSize: "20px", fontWeight: 600, color: "var(--rf-dark)", marginBottom: "24px" }}>Settings</h1>
+    <div className="min-h-full bg-[var(--rf-bg)] p-6">
+      <div className="max-w-[640px] mx-auto space-y-6">
+        {/* Header */}
+        <div>
+          <h1 className="text-[20px] font-semibold text-[var(--rf-ink,var(--rf-text))] m-0">
+            Settings
+          </h1>
+          <p className="text-[13px] text-[var(--rf-muted)] mt-1 m-0">
+            Configure solver preferences and verify backend connectivity.
+          </p>
+        </div>
 
-        {/* Section 1 — Route preferences */}
-        <SectionCard title="Route preferences">
-          <SettingRow label="Optimization mode" description="Algorithm strategy for route solving">
-            <SegmentedControl options={["Fast", "Balanced", "Best"]} value={optimMode} onChange={v => setOptimMode(v as "Fast" | "Balanced" | "Best")} />
-          </SettingRow>
-          <SettingRow label="Return to depot" description="Route must end at the starting point">
-            <Toggle on={returnDepot} onChange={setReturnDepot} />
-          </SettingRow>
-          <SettingRow label="Max stops per route" description="Driver will not exceed this number of stops" last>
-            <SettingInput value={maxStops} onChange={setMaxStops} width={80} type="number" />
-          </SettingRow>
-        </SectionCard>
+        {/* Route preferences */}
+        <section className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] p-5">
+          <h2 className="text-[14px] font-semibold text-[var(--rf-ink,var(--rf-text))] m-0 mb-3">
+            Route preferences
+          </h2>
 
-        {/* Section 2 — API connection */}
-        <SectionCard title="API connection" subtitle="RouteForge uses this service for optimization">
-          <SettingRow label="OR-Tools backend" description="localhost:8000/health" last>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <StatusDot connected={connected} checking={checking} />
+          <div className="divide-y divide-[var(--rf-line,var(--rf-border))]">
+            <div className="py-3 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-[14px] font-medium text-[var(--rf-ink,var(--rf-text))] m-0">
+                  Optimization mode
+                </p>
+                <p className="text-[13px] text-[var(--rf-muted)] mt-0.5 m-0">
+                  Trade off solver speed vs route quality
+                </p>
+              </div>
+              <div className="inline-flex bg-[var(--rf-subtle,var(--rf-bg))] rounded-[6px] p-0.5 gap-0.5 flex-shrink-0">
+                {(["Fast", "Balanced", "Best"] as const).map((opt) => {
+                  const active = optimMode === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setOptimMode(opt)}
+                      className={`h-7 px-2.5 rounded-[5px] text-[12px] font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-1 ${
+                        active
+                          ? "bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] text-[var(--rf-ink,var(--rf-text))]"
+                          : "border border-transparent text-[var(--rf-muted)] hover:text-[var(--rf-ink,var(--rf-text))]"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="py-3 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-[14px] font-medium text-[var(--rf-ink,var(--rf-text))] m-0">
+                  Return to depot
+                </p>
+                <p className="text-[13px] text-[var(--rf-muted)] mt-0.5 m-0">
+                  Route must end at the starting point
+                </p>
+              </div>
               <button
-                onClick={handleCheckConnection}
-                disabled={checking}
-                style={{ border: "1px solid var(--rf-border)", borderRadius: "6px", padding: "4px 10px", fontSize: "11px", color: "var(--rf-muted)", background: "white", cursor: checking ? "not-allowed" : "pointer", display: "inline-flex", alignItems: "center", gap: "4px", opacity: checking ? 0.7 : 1 }}
+                type="button"
+                role="switch"
+                aria-checked={returnDepot}
+                aria-label="Return to depot"
+                onClick={() => setReturnDepot(!returnDepot)}
+                className={`w-[36px] h-[20px] rounded-full p-0.5 flex items-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 flex-shrink-0 ${
+                  returnDepot
+                    ? "bg-[var(--rf-accent)] justify-end"
+                    : "bg-[var(--rf-line-strong,var(--rf-border))] justify-start"
+                }`}
               >
-                {checking && <Loader2 size={11} className="spin" />}
-                {checking ? "Checking..." : "Check connection"}
+                <span className="w-4 h-4 rounded-full bg-white shadow-sm block" />
               </button>
             </div>
-          </SettingRow>
-        </SectionCard>
 
-        {/* Save button */}
-        <button onClick={handleSave} style={{ background: saved ? "var(--rf-accent)" : "var(--rf-primary)", color: "white", border: "none", borderRadius: "8px", padding: "10px 24px", fontSize: "14px", fontWeight: 500, cursor: "pointer", transition: "background 0.2s ease", marginTop: "4px" }}>
-          {saved ? "Saved ✓" : "Save preferences"}
-        </button>
+            <div className="pt-3 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-[14px] font-medium text-[var(--rf-ink,var(--rf-text))] m-0">
+                  Max stops per route
+                </p>
+                <p className="text-[13px] text-[var(--rf-muted)] mt-0.5 m-0">
+                  Allowed range: 1 to 50 stops
+                </p>
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={maxStops}
+                onChange={(e) => setMaxStops(e.target.value)}
+                aria-label="Max stops per route"
+                className="h-8 w-20 num bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line-strong,var(--rf-border))] rounded-[6px] px-2.5 text-[13px] text-[var(--rf-ink,var(--rf-text))] focus:outline-none focus:ring-2 focus:ring-[var(--rf-accent)]"
+              />
+            </div>
+          </div>
+
+          <p className="text-[12px] text-[var(--rf-muted)] mt-3 pt-3 border-t border-[var(--rf-line,var(--rf-border))] m-0">
+            Fast: 2s limit (no local search) · Balanced: 5s limit (GLS) · Best: 15s limit
+            (Christofides + GLS).
+          </p>
+        </section>
+
+        {/* API connection */}
+        <section className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] p-5">
+          <h2 className="text-[14px] font-semibold text-[var(--rf-ink,var(--rf-text))] m-0 mb-3">
+            API connection
+          </h2>
+
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-[14px] font-medium text-[var(--rf-ink,var(--rf-text))] m-0">
+                OR-Tools backend
+              </p>
+              <p className="text-[13px] text-[var(--rf-muted)] mt-0.5 m-0">Health endpoint check</p>
+            </div>
+            <div className="flex items-center gap-3 flex-shrink-0">
+              <div className="flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${dotClass}`} />
+                <span className={`text-[13px] font-medium ${statusTextClass}`}>{statusText}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCheckConnection}
+                disabled={checking}
+                className="h-8 px-3 rounded-[6px] text-[13px] font-medium bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line-strong,var(--rf-border))] text-[var(--rf-ink,var(--rf-text))] hover:bg-[var(--rf-subtle,var(--rf-bg))] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                {checking && <Loader2 size={16} strokeWidth={1.75} className="spin" />}
+                <span>{checking ? "Checking..." : "Check connection"}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Sticky save bar */}
+        <div className="sticky bottom-4 bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] px-4 py-3 shadow-[0_4px_16px_rgba(15,23,42,0.08)] flex items-center justify-between">
+          <span className="text-[13px] text-[var(--rf-muted)]">
+            {saved ? (
+              <span className="inline-flex items-center gap-1.5 text-[var(--rf-accent)] font-medium">
+                <Check size={16} strokeWidth={1.75} />
+                Saved
+              </span>
+            ) : (
+              "Preferences are stored locally in your browser."
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="h-8 px-4 rounded-[6px] text-[13px] font-medium text-white bg-[var(--rf-accent)] hover:bg-[var(--rf-accent-hover,#115E59)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 cursor-pointer transition-colors"
+          >
+            Save preferences
+          </button>
+        </div>
       </div>
     </div>
   );

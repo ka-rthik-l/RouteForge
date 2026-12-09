@@ -76,18 +76,29 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "RouteForge — Delivery Route Optimizer" },
-      { name: "description", content: "Optimized routes for delivery drivers. Cut driving times and fuel costs." },
+      {
+        name: "description",
+        content: "Optimized routes for delivery drivers. Cut driving times and fuel costs.",
+      },
       { name: "author", content: "RouteForge" },
       { property: "og:title", content: "RouteForge — Delivery Route Optimizer" },
-      { property: "og:description", content: "Optimized routes for delivery drivers. Cut driving times and fuel costs." },
+      {
+        property: "og:description",
+        content: "Optimized routes for delivery drivers. Cut driving times and fuel costs.",
+      },
       { property: "og:type", content: "website" },
     ],
     links: [
+      {
+        rel: "icon",
+        type: "image/svg+xml",
+        href: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='19' r='3'/%3E%3Cpath d='M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15'/%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3C/svg%3E",
+      },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap",
       },
       {
         rel: "stylesheet",

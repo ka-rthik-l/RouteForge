@@ -1,504 +1,308 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Navbar, GITHUB_URL } from "@/components/Navbar";
-import { ArrowDown, Cpu, MapPin, Map, Zap, Atom } from "lucide-react";
+import { Cpu, Database, Map, MapPin, Atom, Zap } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "RouteForge — Smarter Delivery Route Optimization" },
+      { title: "RouteForge — Route optimization for delivery drivers" },
       {
         name: "description",
         content:
-          "RouteForge plans the fastest, cheapest delivery routes for your fleet in seconds.",
+          "Enter your delivery stops. RouteForge reads real road travel times from OSRM and solves the best sequence with Google OR-Tools.",
       },
-      { property: "og:title", content: "RouteForge — Smarter Delivery Route Optimization" },
+      { property: "og:title", content: "RouteForge — Route optimization for delivery drivers" },
       {
         property: "og:description",
         content:
-          "RouteForge plans the fastest, cheapest delivery routes for your fleet in seconds.",
+          "Enter your delivery stops. RouteForge reads real road travel times from OSRM and solves the best sequence with Google OR-Tools.",
       },
     ],
   }),
   component: Index,
 });
 
+const steps = [
+  {
+    num: "01",
+    title: "Add your stops",
+    body: "Search an address, or import a CSV.",
+  },
+  {
+    num: "02",
+    title: "Optimize",
+    body: "A real driving-time matrix is built from OSRM and OR-Tools finds the shortest sequence.",
+  },
+  {
+    num: "03",
+    title: "Drive the route",
+    body: "See the order and the time saved on the map, export it as JSON.",
+  },
+];
+
+const modes = [
+  {
+    name: "Fast",
+    does: "Builds a nearest-arc initial tour without local search.",
+    when: "Quick previews when editing stops.",
+  },
+  {
+    name: "Balanced",
+    does: "Runs Guided Local Search on top of the initial tour.",
+    when: "Default mode for everyday delivery routes.",
+  },
+  {
+    name: "Best",
+    does: "Uses Christofides construction followed by Guided Local Search.",
+    when: "Dense stop lists where route quality matters most.",
+  },
+];
+
+const techStack = [
+  { name: "Google OR-Tools", icon: Cpu },
+  { name: "OSRM", icon: MapPin },
+  { name: "FastAPI", icon: Zap },
+  { name: "React", icon: Atom },
+  { name: "Leaflet", icon: Map },
+  { name: "SQLAlchemy", icon: Database },
+];
+
 function Index() {
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: "var(--rf-dark)" }}>
+    <div className="min-h-screen flex flex-col bg-[var(--rf-bg)] text-[var(--rf-ink,var(--rf-text))] overflow-x-hidden">
       <Navbar />
-      
-      {/* Hero Section */}
-      <main className="flex-1 flex flex-col items-center justify-center px-6 relative pb-20 pt-16">
-        {/* Pill Badge */}
-        <div 
-          className="mb-6 rounded-full inline-flex items-center justify-center"
-          style={{ 
-            backgroundColor: "rgba(234,88,12,0.2)", 
-            border: "1px solid var(--rf-primary)", 
-            color: "var(--rf-primary)",
-            fontSize: "13px",
-            padding: "6px 16px"
-          }}
-        >
-          Powered by Google OR-Tools + OSRM
-        </div>
-        
-        {/* Headline */}
-        <h1 
-          className="text-center font-bold text-white max-w-4xl"
-          style={{ 
-            fontSize: "clamp(40px, 6vw, 72px)", 
-            lineHeight: 1.1,
-            letterSpacing: "-0.02em"
-          }}
-        >
-          The <span style={{ color: "var(--rf-primary)" }}>fastest</span> route between any stops. Solved in seconds.
-        </h1>
-        
-        {/* Subtitle */}
-        <p 
-          className="text-center mt-6"
-          style={{ 
-            fontSize: "18px", 
-            color: "rgba(255,255,255,0.6)", 
-            maxWidth: "520px",
-            lineHeight: 1.6
-          }}
-        >
-          RouteForge finds the optimal delivery order across your stops using real road driving times from OSRM and Google OR-Tools.
-        </p>
-        
-        {/* Buttons */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 mt-10">
-          <Link
-            to="/dashboard"
-            className="rounded-full font-medium transition-transform hover:scale-105 active:scale-95 inline-flex items-center justify-center"
-            style={{ 
-              backgroundColor: "var(--rf-primary)", 
-              color: "white", 
-              padding: "14px 32px", 
-              fontSize: "16px" 
-            }}
-          >
-            Launch app →
-          </Link>
-        </div>
-        
-        {/* Scroll Indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-          <ArrowDown className="text-white/30 w-6 h-6" />
-        </div>
-      </main>
 
-      {/* "What is RouteForge?" Section */}
-      <section 
-        className="w-full flex justify-center"
-        style={{ 
-          backgroundColor: "var(--rf-bg)", 
-          padding: "96px 48px" 
-        }}
-      >
-        <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 items-start" style={{ gap: "64px" }}>
-          {/* LEFT Column */}
-          <div className="flex flex-col items-start">
-            <span 
-              className="font-medium uppercase tracking-wider" 
-              style={{ 
-                fontSize: "13px", 
-                color: "var(--rf-muted)", 
-                marginBottom: "12px" 
-              }}
+      <main className="flex-1">
+        {/* 1. Hero */}
+        <section className="max-w-[1040px] mx-auto px-4 sm:px-6 py-24">
+          <p className="text-[13px] font-medium text-[var(--rf-accent)] m-0 mb-3">
+            Route optimization for delivery drivers
+          </p>
+          <h1 className="text-[36px] sm:text-[48px] font-semibold tracking-tight text-[var(--rf-ink,var(--rf-text))] leading-[1.1] max-w-[680px] m-0">
+            Visit every stop in the fastest order.
+          </h1>
+          <p className="text-[16px] sm:text-[18px] text-[var(--rf-ink-2,var(--rf-muted))] leading-relaxed max-w-[560px] mt-4 m-0">
+            Enter your delivery stops. RouteForge reads real road travel times from OSRM and solves
+            the best sequence with Google OR-Tools.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 mt-8">
+            <Link
+              to="/dashboard"
+              className="h-9 px-4 inline-flex items-center justify-center rounded-[6px] text-[13px] font-medium text-white bg-[var(--rf-accent)] hover:bg-[var(--rf-accent-hover,#115E59)] no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2"
             >
-              The optimizer
-            </span>
-            <h2 
-              className="font-bold"
-              style={{ 
-                fontSize: "clamp(32px, 5vw, 52px)", 
-                color: "var(--rf-dark)", 
-                lineHeight: 1.1 
-              }}
+              Launch app
+            </Link>
+            <a
+              href="#how-it-works"
+              className="h-9 px-4 inline-flex items-center justify-center rounded-[6px] text-[13px] font-medium bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line-strong,var(--rf-border))] text-[var(--rf-ink,var(--rf-text))] hover:bg-[var(--rf-subtle,var(--rf-bg))] no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2"
             >
-              What is RouteForge?
+              How it works
+            </a>
+          </div>
+
+          {/* Decorative inline SVG route illustration */}
+          <div className="mt-12 w-full max-w-[960px] bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] overflow-hidden">
+            <svg
+              viewBox="0 0 960 280"
+              className="w-full h-auto block"
+              role="img"
+              aria-label="Illustrative delivery route from Depot through stops 1 to 5"
+            >
+              <defs>
+                <pattern id="rf-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E2E8F0" strokeWidth="1" />
+                </pattern>
+                <marker
+                  id="rf-arrow"
+                  viewBox="0 0 10 10"
+                  refX="6"
+                  refY="5"
+                  markerWidth="5"
+                  markerHeight="5"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E" />
+                </marker>
+              </defs>
+
+              <rect width="960" height="280" fill="url(#rf-grid)" />
+
+              {/* Route path */}
+              <path
+                d="M 110 180 L 250 90 L 430 155 L 600 75 L 740 175 L 855 110 L 110 180"
+                fill="none"
+                stroke="#0F766E"
+                strokeWidth="3"
+                strokeLinejoin="round"
+                markerMid="url(#rf-arrow)"
+              />
+
+              {/* Depot */}
+              <g transform="translate(110, 180)">
+                <rect
+                  x="-14"
+                  y="-14"
+                  width="28"
+                  height="28"
+                  rx="4"
+                  fill="#0F766E"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+                <text
+                  x="0"
+                  y="4"
+                  textAnchor="middle"
+                  fill="#FFFFFF"
+                  fontSize="12"
+                  fontWeight="600"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  D
+                </text>
+                <text
+                  x="0"
+                  y="30"
+                  textAnchor="middle"
+                  fill="#0F172A"
+                  fontSize="12"
+                  fontWeight="500"
+                  fontFamily="Inter, sans-serif"
+                >
+                  Depot
+                </text>
+              </g>
+
+              {/* Stops 1 to 5 */}
+              {[
+                { x: 250, y: 90, n: "1" },
+                { x: 430, y: 155, n: "2" },
+                { x: 600, y: 75, n: "3" },
+                { x: 740, y: 175, n: "4" },
+                { x: 855, y: 110, n: "5" },
+              ].map((p) => (
+                <g key={p.n} transform={`translate(${p.x}, ${p.y})`}>
+                  <circle r="13" fill="#FFFFFF" stroke="#0F766E" strokeWidth="2.5" />
+                  <text
+                    x="0"
+                    y="4"
+                    textAnchor="middle"
+                    fill="#0F766E"
+                    fontSize="12"
+                    fontWeight="600"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {p.n}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        </section>
+
+        {/* 2. How it works */}
+        <section
+          id="how-it-works"
+          className="max-w-[1040px] mx-auto px-4 sm:px-6 py-24 border-t border-[var(--rf-line,var(--rf-border))]"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {steps.map((step) => (
+              <div key={step.num} className="space-y-3">
+                <div className="w-8 h-8 rounded-[6px] bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] num text-[14px] font-semibold flex items-center justify-center">
+                  {step.num}
+                </div>
+                <h2 className="text-[16px] font-semibold text-[var(--rf-ink,var(--rf-text))] m-0">
+                  {step.title}
+                </h2>
+                <p className="text-[14px] text-[var(--rf-ink-2,var(--rf-muted))] leading-relaxed m-0">
+                  {step.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. Modes */}
+        <section className="max-w-[1040px] mx-auto px-4 sm:px-6 py-24 border-t border-[var(--rf-line,var(--rf-border))]">
+          <div className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="bg-[var(--rf-subtle,var(--rf-bg))] border-b border-[var(--rf-line,var(--rf-border))] text-[12px] font-medium uppercase text-[var(--rf-muted)]">
+                  <th className="py-2.5 px-4">Mode</th>
+                  <th className="py-2.5 px-4">What it does</th>
+                  <th className="py-2.5 px-4">When to use it</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--rf-line,var(--rf-border))] text-[13px]">
+                {modes.map((m) => (
+                  <tr key={m.name}>
+                    <td className="py-3 px-4 font-semibold text-[var(--rf-ink,var(--rf-text))] whitespace-nowrap">
+                      {m.name}
+                    </td>
+                    <td className="py-3 px-4 text-[var(--rf-ink-2,var(--rf-muted))]">{m.does}</td>
+                    <td className="py-3 px-4 text-[var(--rf-muted)]">{m.when}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* 4. Built with */}
+        <section
+          id="built-with"
+          className="max-w-[1040px] mx-auto px-4 sm:px-6 py-24 border-t border-[var(--rf-line,var(--rf-border))]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            {techStack.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.name}
+                  className="flex items-center gap-2 text-[var(--rf-ink-2,var(--rf-muted))]"
+                >
+                  <Icon size={16} strokeWidth={1.75} className="text-[var(--rf-accent)]" />
+                  <span className="text-[14px] font-medium text-[var(--rf-ink,var(--rf-text))]">
+                    {item.name}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 5. Benchmarks */}
+        <section id="benchmarks">{/* TODO: Add real solver benchmarks */}</section>
+
+        {/* 6. Final CTA band */}
+        <section className="max-w-[1040px] mx-auto px-4 sm:px-6 py-24">
+          <div className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <h2 className="text-[20px] font-semibold text-[var(--rf-ink,var(--rf-text))] m-0">
+              Try it on a real set of stops.
             </h2>
             <Link
               to="/dashboard"
-              className="rounded-full font-medium transition-transform hover:scale-105 active:scale-95 inline-flex items-center justify-center"
-              style={{ 
-                backgroundColor: "var(--rf-dark)", 
-                color: "white", 
-                padding: "12px 28px", 
-                fontSize: "15px",
-                marginTop: "24px"
-              }}
+              className="h-9 px-4 inline-flex items-center justify-center rounded-[6px] text-[13px] font-medium text-white bg-[var(--rf-accent)] hover:bg-[var(--rf-accent-hover,#115E59)] no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 flex-shrink-0"
             >
-              Open planner →
+              Launch app
             </Link>
           </div>
+        </section>
+      </main>
 
-          {/* RIGHT Column */}
-          <div>
-            <p 
-              style={{ 
-                fontSize: "20px", 
-                lineHeight: 1.6, 
-                color: "var(--rf-muted)", 
-                fontWeight: 400 
-              }}
-            >
-              RouteForge is a route optimization engine that solves the Travelling Salesman Problem to find an efficient sequence for your delivery stops. It uses real road driving times and distances from OSRM alongside Google OR-Tools to reduce unnecessary driving.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section 
-        id="features"
-        className="w-full flex justify-center"
-        style={{ 
-          backgroundColor: "var(--rf-bg)", 
-          padding: "0px 48px 96px" 
-        }}
-      >
-        <div className="w-full max-w-6xl flex flex-col md:flex-row" style={{ gap: "16px" }}>
-          {/* Card 1 */}
-          <div 
-            style={{
-              flex: 1.4,
-              backgroundColor: "var(--rf-surface)",
-              border: "1px solid var(--rf-border)",
-              borderRadius: "20px",
-              padding: "28px",
-              minHeight: "280px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between"
-            }}
+      {/* 7. Footer */}
+      <footer className="border-t border-[var(--rf-line,var(--rf-border))] bg-[var(--rf-panel,var(--rf-surface))] px-4 sm:px-6 py-6">
+        <div className="max-w-[1040px] mx-auto flex items-center justify-between text-[13px] text-[var(--rf-muted)]">
+          <span>© 2026 RouteForge</span>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--rf-muted)] hover:text-[var(--rf-ink,var(--rf-text))] no-underline transition-colors rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2"
           >
-            <h3 style={{ fontSize: "22px", fontWeight: 600, color: "var(--rf-dark)" }}>
-              Routes that save real time
-            </h3>
-            
-            <div className="flex-1 flex items-center justify-center py-4">
-              <svg width="200" height="160" viewBox="0 0 200 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* Dotted route line */}
-                <path d="M30 130 Q 70 80, 100 90 T 170 30" stroke="var(--rf-primary)" strokeWidth="3" strokeDasharray="6 6" fill="transparent" />
-                {/* Pins */}
-                <circle cx="30" cy="130" r="8" fill="var(--rf-primary)" />
-                <circle cx="100" cy="90" r="8" fill="var(--rf-primary)" />
-                <circle cx="170" cy="30" r="8" fill="var(--rf-primary)" />
-                {/* Pin highlights */}
-                <circle cx="30" cy="130" r="3" fill="white" />
-                <circle cx="100" cy="90" r="3" fill="white" />
-                <circle cx="170" cy="30" r="3" fill="white" />
-              </svg>
-            </div>
-
-            <p style={{ fontSize: "14px", color: "var(--rf-muted)", lineHeight: 1.5 }}>
-              Feed in your stops and RouteForge calculates the optimal order using real road travel times — not straight-line guesses. Drivers spend less time driving, more time delivering.
-            </p>
-          </div>
-
-          {/* Card 2 */}
-          <div 
-            style={{
-              flex: 1,
-              backgroundColor: "var(--rf-dark)",
-              borderRadius: "20px",
-              padding: "28px",
-              minHeight: "280px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between"
-            }}
-          >
-            <h3 style={{ fontSize: "22px", fontWeight: 600, color: "white" }}>
-              OR-Tools solver
-            </h3>
-            <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.65)", lineHeight: 1.5 }}>
-              Powered by Google OR-Tools with configurable Fast, Balanced, and Best modes for both closed loops and open routes.
-            </p>
-          </div>
-
-          {/* Card 3 */}
-          <div 
-            style={{
-              flex: 1,
-              backgroundColor: "var(--rf-dark2)",
-              borderRadius: "20px",
-              padding: "28px",
-              minHeight: "280px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between"
-            }}
-          >
-            <h3 style={{ fontSize: "22px", fontWeight: 600, color: "white" }}>
-              Live on a real map
-            </h3>
-            <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.65)", lineHeight: 1.5 }}>
-              Every route renders on OpenStreetMap via Leaflet. Drag pins to adjust stops, watch the route redraw instantly.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Logo Bar Section */}
-      <section 
-        id="tech-stack"
-        className="w-full flex justify-center border-y"
-        style={{ 
-          backgroundColor: "white", 
-          borderColor: "var(--rf-border)",
-          padding: "28px 48px" 
-        }}
-      >
-        <div className="w-full max-w-6xl flex flex-col md:flex-row items-center justify-between" style={{ gap: "32px" }}>
-          {/* Left */}
-          <div 
-            style={{ 
-              fontSize: "13px", 
-              color: "var(--rf-muted)", 
-              maxWidth: "140px", 
-              lineHeight: 1.4,
-              fontWeight: 500
-            }}
-          >
-            Built with production-grade tools
-          </div>
-
-          {/* Right */}
-          <div className="flex flex-wrap items-center justify-center md:justify-end" style={{ gap: "32px" }}>
-            <div className="flex items-center gap-2">
-              <Cpu size={18} color="var(--rf-primary)" />
-              <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--rf-dark)" }}>OR-Tools</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <MapPin size={18} color="var(--rf-primary)" />
-              <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--rf-dark)" }}>OSRM</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Map size={18} color="var(--rf-primary)" />
-              <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--rf-dark)" }}>Leaflet.js</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Zap size={18} color="var(--rf-primary)" />
-              <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--rf-dark)" }}>FastAPI</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Atom size={18} color="var(--rf-primary)" />
-              <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--rf-dark)" }}>React</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section 
-        id="how-it-works"
-        className="w-full flex justify-center"
-        style={{ 
-          backgroundColor: "var(--rf-bg)", 
-          padding: "96px 48px" 
-        }}
-      >
-        <div className="w-full max-w-6xl flex flex-col md:flex-row items-start" style={{ gap: "64px" }}>
-          {/* LEFT Column */}
-          <div style={{ flex: 5.5 }}>
-            <div 
-              style={{ 
-                fontSize: "13px", 
-                color: "var(--rf-primary)", 
-                fontWeight: 500, 
-                marginBottom: "16px" 
-              }}
-            >
-              How it works
-            </div>
-            <h2 
-              style={{ 
-                fontSize: "clamp(28px,4vw,44px)", 
-                fontWeight: 700, 
-                color: "var(--rf-dark)", 
-                lineHeight: 1.1,
-                marginBottom: "16px"
-              }}
-            >
-              Three steps to the fastest route
-            </h2>
-            <p 
-              style={{ 
-                fontSize: "16px", 
-                color: "var(--rf-muted)", 
-                marginBottom: "40px",
-                lineHeight: 1.6
-              }}
-            >
-              RouteForge combines real road data with a world-class optimization solver to give drivers the best possible route — every time.
-            </p>
-
-            <div className="flex flex-col" style={{ gap: "28px" }}>
-              {/* Step 1 */}
-              <div className="flex gap-4">
-                <div 
-                  className="flex-shrink-0 flex items-center justify-center"
-                  style={{ 
-                    width: "28px", 
-                    height: "28px", 
-                    backgroundColor: "var(--rf-primary)", 
-                    color: "white", 
-                    borderRadius: "50%", 
-                    fontSize: "12px", 
-                    fontWeight: 700 
-                  }}
-                >
-                  1
-                </div>
-                <div>
-                  <h4 style={{ fontWeight: 600, color: "var(--rf-dark)", fontSize: "16px", marginBottom: "4px" }}>
-                    Add your stops
-                  </h4>
-                  <p style={{ color: "var(--rf-muted)", fontSize: "14px", lineHeight: 1.5 }}>
-                    Search any address in the map search bar or import a list of stops from a CSV file.
-                  </p>
-                </div>
-              </div>
-              
-              {/* Step 2 */}
-              <div className="flex gap-4">
-                <div 
-                  className="flex-shrink-0 flex items-center justify-center"
-                  style={{ 
-                    width: "28px", 
-                    height: "28px", 
-                    backgroundColor: "var(--rf-primary)", 
-                    color: "white", 
-                    borderRadius: "50%", 
-                    fontSize: "12px", 
-                    fontWeight: 700 
-                  }}
-                >
-                  2
-                </div>
-                <div>
-                  <h4 style={{ fontWeight: 600, color: "var(--rf-dark)", fontSize: "16px", marginBottom: "4px" }}>
-                    Hit optimize
-                  </h4>
-                  <p style={{ color: "var(--rf-muted)", fontSize: "14px", lineHeight: 1.5 }}>
-                    RouteForge builds a real driving-time matrix and solves the fastest sequence using Google OR-Tools.
-                  </p>
-                </div>
-              </div>
-
-              {/* Step 3 */}
-              <div className="flex gap-4">
-                <div 
-                  className="flex-shrink-0 flex items-center justify-center"
-                  style={{ 
-                    width: "28px", 
-                    height: "28px", 
-                    backgroundColor: "var(--rf-primary)", 
-                    color: "white", 
-                    borderRadius: "50%", 
-                    fontSize: "12px", 
-                    fontWeight: 700 
-                  }}
-                >
-                  3
-                </div>
-                <div>
-                  <h4 style={{ fontWeight: 600, color: "var(--rf-dark)", fontSize: "16px", marginBottom: "4px" }}>
-                    Drive the route
-                  </h4>
-                  <p style={{ color: "var(--rf-muted)", fontSize: "14px", lineHeight: 1.5 }}>
-                    Your optimized route appears on the map with stop-by-stop ETAs and is saved to your route history.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA Section */}
-      <section 
-        className="w-full flex flex-col items-center text-center"
-        style={{ 
-          backgroundColor: "var(--rf-dark)", 
-          padding: "96px 48px" 
-        }}
-      >
-        <div 
-          className="rounded-full inline-flex items-center justify-center"
-          style={{ 
-            backgroundColor: "rgba(234,88,12,0.2)", 
-            border: "1px solid var(--rf-primary)", 
-            color: "var(--rf-primary)",
-            fontSize: "13px",
-            padding: "6px 16px"
-          }}
-        >
-          No account needed
-        </div>
-        
-        <h2 
-          style={{ 
-            fontSize: "clamp(32px,5vw,56px)", 
-            fontWeight: 700, 
-            color: "white", 
-            marginTop: "20px",
-            lineHeight: 1.1
-          }}
-        >
-          Ready to plan your route?
-        </h2>
-        
-        <p 
-          style={{ 
-            fontSize: "18px", 
-            color: "rgba(255,255,255,0.6)", 
-            marginTop: "16px",
-            maxWidth: "480px",
-            lineHeight: 1.6
-          }}
-        >
-          Add your stops, run the optimizer, and view the ordered route on the map.
-        </p>
-        
-        <Link
-          to="/dashboard"
-          className="rounded-full inline-flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
-          style={{ 
-            backgroundColor: "var(--rf-primary)", 
-            color: "white", 
-            padding: "16px 40px", 
-            fontSize: "17px",
-            fontWeight: 600,
-            marginTop: "32px"
-          }}
-        >
-          Launch the app →
-        </Link>
-      </section>
-
-      {/* Footer */}
-      <footer 
-        className="w-full flex flex-col sm:flex-row items-center justify-between"
-        style={{ 
-          backgroundColor: "var(--rf-dark)",
-          borderTop: "1px solid rgba(255,255,255,0.1)",
-          padding: "24px 48px"
-        }}
-      >
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>
-          © 2026 RouteForge
-        </div>
-        
-        <div className="flex items-center mt-4 sm:mt-0" style={{ gap: "24px" }}>
-          <a href={GITHUB_URL} className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>GitHub</a>
-          <a href="#how-it-works" className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>How it works</a>
-          <a href="#tech-stack" className="hover:text-white transition-colors" style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>Tech stack</a>
+            GitHub
+          </a>
         </div>
       </footer>
     </div>

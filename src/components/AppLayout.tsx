@@ -1,27 +1,22 @@
 import React from "react";
-import { NavSidebar } from "./NavSidebar";
+import { useLocation } from "@tanstack/react-router";
 import { Topbar } from "./Topbar";
 import { Toast } from "./Toast";
 import { DashboardProvider, useDashboard } from "./DashboardContext";
 
 function LayoutInner({ children }: { children: React.ReactNode }) {
   const { toast } = useDashboard();
+  const location = useLocation();
+  const isDashboard = location.pathname === "/dashboard";
+
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "var(--rf-bg)" }}>
-      <NavSidebar />
-      <div
-        style={{
-          marginLeft: "240px",
-          height: "100vh",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-        }}
+    <div className="min-h-screen flex flex-col bg-[var(--rf-bg)]">
+      <Topbar />
+      <main
+        className={`h-[calc(100vh-48px)] ${isDashboard ? "overflow-hidden" : "overflow-y-auto"}`}
       >
-        <Topbar />
-        <div className="flex-1 overflow-hidden">{children}</div>
-      </div>
-      {/* Global toast — visible from every page */}
+        {children}
+      </main>
       <Toast message={toast.message} type={toast.type} visible={toast.visible} />
     </div>
   );

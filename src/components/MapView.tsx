@@ -1,8 +1,7 @@
-import { Check } from "lucide-react";
+import { Check, Loader2, Minus, Plus, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, useCallback } from "react";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-// @ts-ignore — leaflet-polylinedecorator has no official types
 import "leaflet-polylinedecorator";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
@@ -38,13 +37,21 @@ interface MapViewProps {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function createMarkerIcon(label: string, isDepot: boolean): L.DivIcon {
-  const bg = isDepot ? "#431407" : "#EA580C";
+  if (isDepot) {
+    return L.divIcon({
+      className: "",
+      html: `<div style="background-color: #0F766E; color: white; width: 26px; height: 26px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; border: 2px solid white; box-shadow: 0 2px 4px rgba(15,23,42,0.2);">${label}</div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+      tooltipAnchor: [13, 0],
+    });
+  }
   return L.divIcon({
     className: "",
-    html: `<div style="background-color: ${bg}; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${label}</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    tooltipAnchor: [14, 0],
+    html: `<div style="background-color: #FFFFFF; color: #0F766E; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; border: 2px solid #0F766E; box-shadow: 0 2px 4px rgba(15,23,42,0.15);">${label}</div>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    tooltipAnchor: [12, 0],
   });
 }
 
@@ -80,20 +87,20 @@ export function MapView({
   onAddStop,
 }: MapViewProps) {
   // Map refs
-  const mapRef        = useRef<L.Map | null>(null);
-  const markersRef    = useRef<L.Marker[]>([]);
-  const polylineRef   = useRef<L.Polyline | null>(null);
-  const decoratorRef  = useRef<any>(null);
-  const stopCountRef  = useRef(stops.length);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersRef = useRef<L.Marker[]>([]);
+  const polylineRef = useRef<L.Polyline | null>(null);
+  const decoratorRef = useRef<any>(null);
+  const stopCountRef = useRef(stops.length);
   const hasInitialFitRef = useRef(false);
 
   // Search state
-  const [query,        setQuery]        = useState("");
-  const [suggestions,  setSuggestions]  = useState<NominatimResult[]>([]);
-  const [searching,    setSearching]    = useState(false);
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<NominatimResult[]>([]);
+  const [searching, setSearching] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchWrapRef  = useRef<HTMLDivElement>(null);
-  const debounceRef    = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ── Map init ────────────────────────────────────────────────────────────────
   const fitToStops = useCallback((map: L.Map, stopList: Stop[]) => {
@@ -106,7 +113,7 @@ export function MapView({
     if (mapRef.current) return;
     const map = L.map("map", { zoomControl: false });
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap",
+      attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
     }).addTo(map);
     map.setView([KOCHI_CENTER.lat, KOCHI_CENTER.lng], 12);
@@ -146,8 +153,8 @@ export function MapView({
     markersRef.current = [];
 
     stops.forEach((stop, index) => {
-      const label  = stop.isDepot ? "D" : String(index);
-      const icon   = createMarkerIcon(label, stop.isDepot || false);
+      const label = stop.isDepot ? "D" : String(index);
+      const icon = createMarkerIcon(label, stop.isDepot || false);
       const marker = L.marker([stop.lat, stop.lng], { icon, draggable: !stop.isDepot });
       marker.addTo(mapRef.current!);
       marker.bindTooltip(stop.name, { permanent: false, direction: "top" });
@@ -195,9 +202,9 @@ export function MapView({
       decoratorRef.current = null;
 
       const polyline = L.polyline(coords, {
-        color:     optimized ? "#16A34A" : "#EA580C",
-        weight:    4,
-        opacity:   0.9,
+        color: optimized ? "#0F766E" : "#64748B",
+        weight: 4,
+        opacity: 0.9,
         dashArray: optimized ? undefined : "8 6",
       });
       polyline.addTo(mapRef.current!);
@@ -205,15 +212,17 @@ export function MapView({
 
       if (optimized && coords.length > 1) {
         const decorator = (L as any).polylineDecorator(polyline, {
-          patterns: [{
-            offset:  "25px",
-            repeat:  "80px",
-            symbol:  (L as any).Symbol.arrowHead({
-              pixelSize:   10,
-              polygon:     false,
-              pathOptions: { color: "#16A34A", fillOpacity: 1, weight: 2 },
-            }),
-          }],
+          patterns: [
+            {
+              offset: "25px",
+              repeat: "80px",
+              symbol: (L as any).Symbol.arrowHead({
+                pixelSize: 10,
+                polygon: false,
+                pathOptions: { color: "#0F766E", fillOpacity: 1, weight: 2 },
+              }),
+            },
+          ],
         });
         decorator.addTo(mapRef.current!);
         decoratorRef.current = decorator;
@@ -222,21 +231,26 @@ export function MapView({
       if (optimized) fitToStops(mapRef.current!, stops);
     });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [stops, optimized, returnToDepot, fitToStops]);
 
   // ── Nominatim search handler ────────────────────────────────────────────────
   const handleQueryChange = (val: string) => {
     setQuery(val);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (val.length < 3) { setSuggestions([]); return; }
+    if (val.length < 3) {
+      setSuggestions([]);
+      return;
+    }
 
     debounceRef.current = setTimeout(async () => {
       setSearching(true);
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(val)}&limit=5&countrycodes=in&viewbox=74.8,12.0,77.6,8.0`,
-          { headers: { "Accept-Language": "en" } }
+          { headers: { "Accept-Language": "en" } },
         );
         const data: NominatimResult[] = await res.json();
         setSuggestions(data);
@@ -249,9 +263,9 @@ export function MapView({
   };
 
   const handleSelectSuggestion = (item: NominatimResult) => {
-    const lat     = parseFloat(item.lat);
-    const lng     = parseFloat(item.lon);
-    const name    = item.display_name.split(",")[0].trim();
+    const lat = parseFloat(item.lat);
+    const lng = parseFloat(item.lon);
+    const name = item.display_name.split(",")[0].trim();
     const address = item.display_name;
     mapRef.current?.setView([lat, lng], 14);
     onAddStop(name, address, lat, lng);
@@ -287,19 +301,29 @@ export function MapView({
           {/* Search icon / spinner */}
           {searching ? (
             <svg
-              width="14" height="14"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
-              style={{ color: "var(--rf-primary)", flexShrink: 0, animation: "spin 0.8s linear infinite" }}
-              fill="none" stroke="currentColor" strokeWidth="2.5"
+              style={{
+                color: "var(--rf-primary)",
+                flexShrink: 0,
+                animation: "spin 0.8s linear infinite",
+              }}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
             >
               <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
             </svg>
           ) : (
             <svg
-              width="14" height="14"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               style={{ color: "var(--rf-muted)", flexShrink: 0 }}
-              fill="none" stroke="currentColor" strokeWidth="2.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
             >
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -322,10 +346,19 @@ export function MapView({
           />
           {query && (
             <button
-              onClick={() => { setQuery(""); setSuggestions([]); }}
+              onClick={() => {
+                setQuery("");
+                setSuggestions([]);
+              }}
               style={{
-                background: "none", border: "none", cursor: "pointer",
-                color: "var(--rf-muted)", fontSize: "16px", lineHeight: 1, padding: 0, flexShrink: 0,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "var(--rf-muted)",
+                fontSize: "16px",
+                lineHeight: 1,
+                padding: 0,
+                flexShrink: 0,
               }}
               aria-label="Clear search"
             >
@@ -369,9 +402,7 @@ export function MapView({
                 onMouseEnter={(e) => (e.currentTarget.style.background = "var(--rf-surface)")}
                 onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
               >
-                <span style={{ fontWeight: 500 }}>
-                  {item.display_name.split(",")[0].trim()}
-                </span>
+                <span style={{ fontWeight: 500 }}>{item.display_name.split(",")[0].trim()}</span>
                 <span style={{ color: "var(--rf-muted)", fontSize: "11px", marginLeft: "6px" }}>
                   {item.display_name.split(",").slice(1, 3).join(",").trim()}
                 </span>
@@ -386,17 +417,26 @@ export function MapView({
         style={{ position: "absolute", top: "12px", right: "12px", zIndex: 1000 }}
         className="flex flex-col gap-1"
       >
-        {[{ label: "+", title: "Zoom In", action: () => mapRef.current?.zoomIn() },
-          { label: "−", title: "Zoom Out", action: () => mapRef.current?.zoomOut() }].map(btn => (
+        {[
+          { label: "+", title: "Zoom In", action: () => mapRef.current?.zoomIn() },
+          { label: "−", title: "Zoom Out", action: () => mapRef.current?.zoomOut() },
+        ].map((btn) => (
           <button
             key={btn.title}
             onClick={btn.action}
             title={btn.title}
             style={{
-              width: "30px", height: "30px", borderRadius: "8px",
-              backgroundColor: "white", border: "1px solid var(--rf-border)",
-              fontSize: "18px", color: "var(--rf-dark)", cursor: "pointer",
-              display: "flex", alignItems: "center", justifyContent: "center",
+              width: "30px",
+              height: "30px",
+              borderRadius: "8px",
+              backgroundColor: "white",
+              border: "1px solid var(--rf-border)",
+              fontSize: "18px",
+              color: "var(--rf-dark)",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
             className="hover:bg-orange-50 active:scale-95 transition-all select-none font-semibold"
           >
@@ -408,7 +448,10 @@ export function MapView({
       {/* ── Optimized badge ─────────────────────────────────────────────────── */}
       <div
         style={{
-          position: "absolute", bottom: "16px", right: "16px", zIndex: 1000,
+          position: "absolute",
+          bottom: "16px",
+          right: "16px",
+          zIndex: 1000,
           opacity: showBadge ? 1 : 0,
           transform: showBadge ? "translateY(0)" : "translateY(8px)",
           pointerEvents: showBadge ? "auto" : "none",
@@ -417,10 +460,15 @@ export function MapView({
       >
         <div
           style={{
-            backgroundColor: "var(--rf-accent)", color: "white",
-            borderRadius: "99px", padding: "8px 18px",
-            fontSize: "12px", fontWeight: 500,
-            display: "flex", alignItems: "center", gap: "6px",
+            backgroundColor: "var(--rf-accent)",
+            color: "white",
+            borderRadius: "99px",
+            padding: "8px 18px",
+            fontSize: "12px",
+            fontWeight: 500,
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
             boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
           }}
         >

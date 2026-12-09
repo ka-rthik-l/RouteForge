@@ -7,9 +7,9 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [
     tanstackStart({
-      server: { 
+      server: {
         entry: "src/server.ts",
-        preset: "vercel" 
+        preset: "vercel",
       },
     }),
     react(),

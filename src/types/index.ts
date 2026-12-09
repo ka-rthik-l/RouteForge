@@ -4,7 +4,7 @@ export interface Stop {
   address: string;
   lat: number;
   lng: number;
-  eta?: string;          // calculated after optimization
-  order?: number;        // position in optimized route
+  eta?: string; // calculated after optimization
+  order?: number; // position in optimized route
   isDepot?: boolean;
 }

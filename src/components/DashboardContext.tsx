@@ -1,11 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import { Stop } from "../types";
-import {
-  optimizeRoute,
-  createRoute,
-  OptimizerSettings,
-  DEFAULT_SETTINGS,
-} from "../utils/api";
+import { optimizeRoute, createRoute, OptimizerSettings, DEFAULT_SETTINGS } from "../utils/api";
 import { kochiDefaultStops, KOCHI_CENTER } from "../data/defaultStops";
 import { formatMinutes } from "../utils/helpers";
 
@@ -17,7 +12,9 @@ function loadSettings(): OptimizerSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-  } catch { }
+  } catch {
+    // ignore localStorage read errors (e.g. SSR or private mode)
+  }
   return DEFAULT_SETTINGS;
 }
 
@@ -76,7 +73,7 @@ function formatClockFromSeconds(totalSeconds: number): string {
 function computeCumulativeEtas(
   count: number,
   legDurationsSeconds: number[] | undefined,
-  totalMins: number
+  totalMins: number,
 ): string[] {
   const baseSeconds = 9 * 3600; // 09:00 start
   const etas: string[] = [];
@@ -87,7 +84,7 @@ function computeCumulativeEtas(
       if (legDurationsSeconds && legDurationsSeconds.length >= pos) {
         cumSeconds += legDurationsSeconds[pos - 1];
       } else {
-        cumSeconds = Math.round((totalMins * 60 / count) * pos);
+        cumSeconds = Math.round(((totalMins * 60) / count) * pos);
       }
     }
     etas.push(formatClockFromSeconds(baseSeconds + cumSeconds));
@@ -125,7 +122,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSettingsState(newSettings);
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(newSettings));
-    } catch { }
+    } catch {
+      // ignore localStorage write errors
+    }
   }, []);
 
   // Toast
@@ -137,15 +136,15 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const showToast = useCallback((message: string, type: ToastType = "info") => {
     setToast({ message, type, visible: true });
-    setTimeout(() => setToast(prev => ({ ...prev, visible: false })), 3000);
+    setTimeout(() => setToast((prev) => ({ ...prev, visible: false })), 3000);
   }, []);
 
   // Stop handlers
   const handleReorder = (newStops: Stop[]) => {
-    const depotIndex = newStops.findIndex(s => s.isDepot);
+    const depotIndex = newStops.findIndex((s) => s.isDepot);
     if (depotIndex > 0) {
       const depot = newStops[depotIndex];
-      const rest = newStops.filter(s => !s.isDepot);
+      const rest = newStops.filter((s) => !s.isDepot);
       setStops([depot, ...rest]);
     } else {
       setStops(newStops);
@@ -153,7 +152,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const handleRemoveStop = (id: string) => {
-    setStops(prev => prev.filter(s => s.id !== id));
+    setStops((prev) => prev.filter((s) => s.id !== id));
   };
 
   /** Pulse the map search bar — no stop is created here */
@@ -164,16 +163,16 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   /** Called by the Nominatim search flow with REAL coordinates */
   const addStopFromSearch = (name: string, address: string, lat: number, lng: number) => {
-    const nextId = String(Math.max(...stops.map(s => parseInt(s.id) || 0), 0) + 1);
+    const nextId = String(Math.max(...stops.map((s) => parseInt(s.id) || 0), 0) + 1);
     const newStop: Stop = {
       id: nextId,
       name,
       address,
-      lat,   // real geocoded coordinate — never random
-      lng,   // real geocoded coordinate — never random
+      lat, // real geocoded coordinate — never random
+      lng, // real geocoded coordinate — never random
       eta: "—",
     };
-    setStops(prev => [...prev, newStop]);
+    setStops((prev) => [...prev, newStop]);
   };
 
   // ─── Optimize (real backend) ────────────────────────────────────────────────
@@ -188,13 +187,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     try {
       // Ensure depot (if present) is always at index 0 before sending to /optimize
-      const depotIdx = stops.findIndex(s => s.isDepot);
+      const depotIdx = stops.findIndex((s) => s.isDepot);
       const orderedInput =
-        depotIdx > 0
-          ? [stops[depotIdx], ...stops.filter((_, idx) => idx !== depotIdx)]
-          : stops;
+        depotIdx > 0 ? [stops[depotIdx], ...stops.filter((_, idx) => idx !== depotIdx)] : stops;
 
-      const payload = orderedInput.map(s => ({ lat: s.lat, lng: s.lng }));
+      const payload = orderedInput.map((s) => ({ lat: s.lat, lng: s.lng }));
       const result = await optimizeRoute(payload, {
         optimization_mode: settings.optimization_mode,
         return_to_depot: settings.return_to_depot,
@@ -204,7 +201,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const etas = computeCumulativeEtas(
         result.ordered_indices.length,
         result.leg_durations_seconds,
-        result.total_duration_minutes
+        result.total_duration_minutes,
       );
 
       // Reorder orderedInput using returned indices and assign cumulative ETAs by new position
@@ -229,7 +226,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         name: `Route — ${routeDate}`,
         date: routeDate,
         status: "completed",
-        stops: reordered.map(s => ({
+        stops: reordered.map((s) => ({
           id: s.id,
           name: s.name,
           address: s.address,
@@ -244,7 +241,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       })
         .then(() => showToast("Route saved to history", "info"))
         .catch(() => showToast("⚠ Route not saved — backend error", "info"));
-
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Optimization failed";
       showToast(msg, "error");
@@ -257,16 +253,27 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   return (
     <DashboardContext.Provider
       value={{
-        stops, setStops,
-        optimizing, optimized,
+        stops,
+        setStops,
+        optimizing,
+        optimized,
         handleOptimize,
-        handleReorder, handleRemoveStop,
-        requestAddStop, addStopFromSearch, addStopRequested,
-        distance, duration, saved,
-        toast, showToast,
-        pageTitle, setPageTitle,
-        pageSubtitle, setPageSubtitle,
-        settings, setSettings,
+        handleReorder,
+        handleRemoveStop,
+        requestAddStop,
+        addStopFromSearch,
+        addStopRequested,
+        distance,
+        duration,
+        saved,
+        toast,
+        showToast,
+        pageTitle,
+        setPageTitle,
+        pageSubtitle,
+        setPageSubtitle,
+        settings,
+        setSettings,
       }}
     >
       {children}

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { MapPin, Route as RouteIcon, Clock, TrendingDown, Loader2, Filter, X, AlertTriangle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, Filter, Loader2, Search, X } from "lucide-react";
 import { useDashboard } from "@/components/DashboardContext";
 import { getSavedRoutes, getRouteById, SavedRoute } from "@/utils/api";
 import { formatMinutes, formatDate } from "@/utils/helpers";
@@ -14,8 +14,6 @@ export const Route = createFileRoute("/routes")({
   }),
   component: RoutesPage,
 });
-
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface RouteCard {
   id: string;
@@ -41,96 +39,37 @@ function toCard(r: SavedRoute): RouteCard {
   };
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-function SummaryStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div style={{ flex: 1, background: "var(--rf-surface)", border: "0.5px solid var(--rf-border)", borderRadius: "10px", padding: "12px 16px" }}>
-      <p style={{ fontSize: "11px", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.07em", color: "var(--rf-muted)", marginBottom: "4px" }}>{label}</p>
-      <p style={{ fontSize: "22px", fontWeight: 700, color: "var(--rf-dark)", lineHeight: 1 }}>{value}</p>
-    </div>
-  );
-}
-
-function PillButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        background: active ? "var(--rf-primary)" : "var(--rf-surface)",
-        color: active ? "white" : "var(--rf-muted)",
-        border: "none",
-        borderRadius: "99px",
-        padding: "4px 14px",
-        fontSize: "12px",
-        fontWeight: active ? 500 : 400,
-        cursor: "pointer",
-        transition: "all 0.15s ease",
-      }}
-    >
-      {label}
-    </button>
-  );
-}
-
-function RouteCardItem({
-  card,
-  onLoad,
-  loading,
+function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
 }: {
-  card: RouteCard;
-  onLoad: (card: RouteCard) => void;
-  loading: boolean;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
 }) {
-  const isCompleted = card.status === "Completed";
-  const displayDate = formatDate(card.date);
-
   return (
-    <div style={{ background: "white", borderRadius: "14px", border: "1px solid var(--rf-border)", padding: "18px 20px", display: "flex", flexDirection: "column", gap: "12px" }}>
-      {/* ROW 1 — date + status */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: "12px", background: "var(--rf-surface)", color: "var(--rf-muted)", padding: "3px 10px", borderRadius: "99px" }}>{displayDate}</span>
-        <span style={{ fontSize: "11px", fontWeight: 500, padding: "3px 10px", borderRadius: "99px", background: isCompleted ? "#DCFCE7" : "#FEF3C7", color: isCompleted ? "#166534" : "#92400E" }}>{card.status}</span>
-      </div>
-
-      {/* ROW 2 — name */}
-      <p style={{ fontSize: "15px", fontWeight: 600, color: "var(--rf-dark)", margin: 0 }}>{card.name}</p>
-
-      {/* ROW 3 — pills */}
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-        {[
-          { icon: <MapPin size={12} />, text: `${card.stops} stops` },
-          { icon: <RouteIcon size={12} />, text: card.km > 0 ? `${card.km} km` : "—" },
-          { icon: <Clock size={12} />, text: card.duration !== "0m" ? card.duration : "—" },
-        ].map((p, idx) => (
-          <span key={idx} style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "var(--rf-surface)", borderRadius: "99px", padding: "4px 12px", fontSize: "12px", color: "var(--rf-muted)" }}>
-            {p.icon}{p.text}
-          </span>
-        ))}
-      </div>
-
-      {/* ROW 4 — savings + actions */}
-      <div style={{ borderTop: "1px solid var(--rf-border)", paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "12px", color: "var(--rf-accent)" }}>
-          <TrendingDown size={13} />
-          {card.saved !== "—" ? `Saved ${card.saved} vs naive` : "Draft"}
-        </span>
-        <div style={{ display: "flex", gap: "6px" }}>
+    <div className="inline-flex bg-[var(--rf-subtle,var(--rf-bg))] rounded-[6px] p-0.5 gap-0.5">
+      {options.map((opt) => {
+        const active = value === opt.value;
+        return (
           <button
-            onClick={() => onLoad(card)}
-            disabled={loading}
-            style={{ background: "var(--rf-primary)", border: "none", borderRadius: "8px", padding: "5px 12px", fontSize: "12px", fontWeight: 500, color: "white", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1, display: "inline-flex", alignItems: "center", gap: "5px" }}
+            key={opt.value}
+            type="button"
+            onClick={() => onChange(opt.value)}
+            className={`h-7 px-2.5 rounded-[5px] text-[12px] font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-1 ${
+              active
+                ? "bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] text-[var(--rf-ink,var(--rf-text))]"
+                : "border border-transparent text-[var(--rf-muted)] hover:text-[var(--rf-ink,var(--rf-text))]"
+            }`}
           >
-            {loading && <Loader2 size={11} className="spin" />}
-            {loading ? "Loading…" : "Load route"}
+            {opt.label}
           </button>
-        </div>
-      </div>
+        );
+      })}
     </div>
   );
 }
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
 
 function RoutesPage() {
   const { setPageTitle, setPageSubtitle, setStops, showToast } = useDashboard();
@@ -141,7 +80,6 @@ function RoutesPage() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [loadingRoute, setLoadingRoute] = useState<string | null>(null);
 
-  // Filter state
   const [search, setSearch] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | "Completed" | "Draft">("all");
@@ -152,26 +90,39 @@ function RoutesPage() {
     setPageSubtitle("View and manage past routes");
   }, [setPageTitle, setPageSubtitle]);
 
-  useEffect(() => {
+  const fetchRoutes = useCallback(() => {
+    setLoading(true);
+    setFetchError(null);
     getSavedRoutes()
-      .then(data => { setRoutes(data.map(toCard)); setLoading(false); })
-      .catch(err => { setFetchError(err.message); setLoading(false); });
+      .then((data) => {
+        setRoutes(data.map(toCard));
+        setLoading(false);
+      })
+      .catch((err) => {
+        setFetchError(err instanceof Error ? err.message : "Failed to load routes");
+        setLoading(false);
+      });
   }, []);
+
+  useEffect(() => {
+    fetchRoutes();
+  }, [fetchRoutes]);
 
   const handleLoadRoute = async (card: RouteCard) => {
     setLoadingRoute(card.id);
     try {
       const detail = await getRouteById(card.id);
-      // Map RouteDetail.stops → frontend Stop[]
-      setStops(detail.stops.map(s => ({
-        id: s.id,
-        name: s.name,
-        address: s.address,
-        lat: s.lat,
-        lng: s.lng,
-        eta: s.eta ?? undefined,
-        isDepot: s.isDepot ?? false,
-      })));
+      setStops(
+        detail.stops.map((s) => ({
+          id: s.id,
+          name: s.name,
+          address: s.address,
+          lat: s.lat,
+          lng: s.lng,
+          eta: s.eta ?? undefined,
+          isDepot: s.isDepot ?? false,
+        })),
+      );
       showToast(`Route loaded: ${card.name}`, "success");
       navigate({ to: "/dashboard" });
     } catch {
@@ -181,24 +132,25 @@ function RoutesPage() {
     }
   };
 
-  // Derived summary stats from real data
-  const completedRoutes = routes.filter(r => r.status === "Completed");
+  const completedRoutes = routes.filter((r) => r.status === "Completed");
   const avgSaved = completedRoutes.length
-    ? Math.round(completedRoutes.reduce((s, r) => s + (parseFloat(r.saved) || 0), 0) / completedRoutes.length)
+    ? Math.round(
+        completedRoutes.reduce((s, r) => s + (parseFloat(r.saved) || 0), 0) /
+          completedRoutes.length,
+      )
     : 0;
   const totalKm = routes.reduce((s, r) => s + r.km, 0).toFixed(1);
 
   const summaryStats = [
-    { label: "Total routes", value: loading ? "…" : String(routes.length) },
-    { label: "Avg time saved", value: loading ? "…" : avgSaved > 0 ? `${avgSaved} min` : "—" },
-    { label: "Total km", value: loading ? "…" : `${totalKm} km` },
+    { label: "Total routes", value: loading ? "—" : String(routes.length) },
+    { label: "Avg time saved", value: loading ? "—" : avgSaved > 0 ? `${avgSaved} min` : "—" },
+    { label: "Total distance", value: loading ? "—" : `${totalKm} km` },
   ];
 
-  // Combined filter
   const filteredRoutes = routes
-    .filter(r => search === "" || r.name.toLowerCase().includes(search.toLowerCase()))
-    .filter(r => statusFilter === "all" || r.status === statusFilter)
-    .filter(r => {
+    .filter((r) => search === "" || r.name.toLowerCase().includes(search.toLowerCase()))
+    .filter((r) => statusFilter === "all" || r.status === statusFilter)
+    .filter((r) => {
       if (dateFilter === "all") return true;
       const date = new Date(r.date);
       const now = new Date();
@@ -215,100 +167,235 @@ function RoutesPage() {
       return true;
     });
 
-  return (
-    <div style={{ height: "100%", backgroundColor: "var(--rf-bg)", padding: "24px", overflowY: "auto", boxSizing: "border-box" }}>
-      {/* Summary stat row */}
-      <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
-        {summaryStats.map(s => <SummaryStat key={s.label} label={s.label} value={s.value} />)}
-      </div>
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setDateFilter("all");
+  };
 
-      {/* Header row */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: filterOpen ? "12px" : "20px", flexWrap: "wrap", gap: "12px" }}>
+  return (
+    <div className="min-h-full bg-[var(--rf-bg)] p-6">
+      <div className="max-w-[1080px] mx-auto space-y-6">
+        {/* Header */}
         <div>
-          <h1 style={{ fontSize: "20px", fontWeight: 600, color: "var(--rf-dark)", margin: 0 }}>Saved Routes</h1>
-          <p style={{ fontSize: "13px", color: "var(--rf-muted)", marginTop: "2px" }}>
-            {loading ? "Loading…" : `${routes.length} routes`}
+          <h1 className="text-[20px] font-semibold text-[var(--rf-ink,var(--rf-text))] m-0">
+            Saved routes
+          </h1>
+          <p className="text-[13px] text-[var(--rf-muted)] mt-1 m-0">
+            Review past deliveries and reload any route into the planner.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-          <input
-            type="text"
-            placeholder="Search routes..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ background: "white", border: "1px solid var(--rf-border)", borderRadius: "8px", padding: "7px 12px", fontSize: "13px", width: "220px", color: "var(--rf-text)", outline: "none" }}
-          />
-          <button
-            onClick={() => setFilterOpen(p => !p)}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px", border: "1px solid var(--rf-border)", borderRadius: "8px", padding: "7px 12px", fontSize: "13px", color: filterOpen ? "var(--rf-primary)" : "var(--rf-muted)", background: filterOpen ? "var(--rf-surface)" : "white", cursor: "pointer" }}
-          >
-            {filterOpen ? <X size={14} /> : <Filter size={14} />}
-            {filterOpen ? "Close" : "Filter"}
-          </button>
-        </div>
-      </div>
 
-      {/* Filter panel */}
-      {filterOpen && (
-        <div style={{ background: "white", border: "1px solid var(--rf-border)", borderRadius: "12px", padding: "16px 20px", marginBottom: "20px", display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{ fontSize: "12px", fontWeight: 500, color: "var(--rf-muted)", width: "80px" }}>Status</span>
-            <div style={{ display: "flex", gap: "6px" }}>
-              {(["all", "Completed", "Draft"] as const).map(v => (
-                <PillButton key={v} label={v === "all" ? "All" : v} active={statusFilter === v} onClick={() => setStatusFilter(v)} />
-              ))}
-            </div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{ fontSize: "12px", fontWeight: 500, color: "var(--rf-muted)", width: "80px" }}>Date range</span>
-            <div style={{ display: "flex", gap: "6px" }}>
-              {([{ v: "all", l: "All time" }, { v: "week", l: "This week" }, { v: "month", l: "This month" }] as const).map(({ v, l }) => (
-                <PillButton key={v} label={l} active={dateFilter === v} onClick={() => setDateFilter(v)} />
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Loading / error states */}
-      {loading && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "14px" }}>
-          {[1, 2, 3, 4, 5, 6].map(i => (
-            <div key={i} style={{ background: "white", borderRadius: "14px", border: "1px solid var(--rf-border)", padding: "18px 20px", height: "140px", opacity: 0.5 }}>
-              <div style={{ background: "var(--rf-surface)", height: "10px", borderRadius: "6px", width: "40%", marginBottom: "12px" }} />
-              <div style={{ background: "var(--rf-surface)", height: "14px", borderRadius: "6px", width: "70%", marginBottom: "12px" }} />
-              <div style={{ background: "var(--rf-surface)", height: "10px", borderRadius: "6px", width: "55%" }} />
+        {/* Summary tiles */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {summaryStats.map((s) => (
+            <div
+              key={s.label}
+              className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] px-4 py-3"
+            >
+              <p className="text-[12px] text-[var(--rf-muted)] m-0">{s.label}</p>
+              <p className="num text-[20px] font-semibold text-[var(--rf-ink,var(--rf-text))] mt-1 m-0">
+                {s.value}
+              </p>
             </div>
           ))}
         </div>
-      )}
 
-      {fetchError && !loading && (
-        <div style={{ textAlign: "center", padding: "40px", color: "#DC2626", fontSize: "13px" }}>
-          <AlertTriangle size={18} style={{ display: "block", margin: "0 auto 8px" }} />
-          Failed to load routes: {fetchError}
-        </div>
-      )}
-
-      {/* Cards grid */}
-      {!loading && !fetchError && (
-        filteredRoutes.length > 0 ? (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "14px" }}>
-            {filteredRoutes.map(card => (
-              <RouteCardItem
-                key={card.id}
-                card={card}
-                onLoad={handleLoadRoute}
-                loading={loadingRoute === card.id}
+        {/* Toolbar */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="h-8 w-full sm:w-[260px] bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line-strong,var(--rf-border))] rounded-[6px] px-2.5 flex items-center gap-2 focus-within:ring-2 focus-within:ring-[var(--rf-accent)]">
+              <Search
+                size={16}
+                strokeWidth={1.75}
+                className="text-[var(--rf-muted)] flex-shrink-0"
               />
-            ))}
+              <input
+                type="text"
+                placeholder="Search routes..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-transparent border-none outline-none text-[13px] text-[var(--rf-ink,var(--rf-text))] placeholder:text-[var(--rf-muted)]"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="text-[var(--rf-muted)] hover:text-[var(--rf-ink,var(--rf-text))] cursor-pointer"
+                >
+                  <X size={16} strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFilterOpen((p) => !p)}
+              className="h-8 inline-flex items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line-strong,var(--rf-border))] text-[var(--rf-ink,var(--rf-text))] hover:bg-[var(--rf-subtle,var(--rf-bg))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 cursor-pointer transition-colors"
+            >
+              {filterOpen ? (
+                <X size={16} strokeWidth={1.75} />
+              ) : (
+                <Filter size={16} strokeWidth={1.75} />
+              )}
+              <span>{filterOpen ? "Close" : "Filter"}</span>
+            </button>
           </div>
-        ) : (
-          <div style={{ textAlign: "center", padding: "60px", color: "var(--rf-muted)", fontSize: "13px" }}>
-            No routes match your search.
+
+          {filterOpen && (
+            <div className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] p-4 flex flex-wrap items-center gap-6">
+              <div className="flex items-center gap-2.5">
+                <span className="text-[12px] font-medium text-[var(--rf-muted)]">Status</span>
+                <SegmentedControl
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={[
+                    { value: "all", label: "All" },
+                    { value: "Completed", label: "Completed" },
+                    { value: "Draft", label: "Draft" },
+                  ]}
+                />
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="text-[12px] font-medium text-[var(--rf-muted)]">Date range</span>
+                <SegmentedControl
+                  value={dateFilter}
+                  onChange={setDateFilter}
+                  options={[
+                    { value: "all", label: "All time" },
+                    { value: "week", label: "This week" },
+                    { value: "month", label: "This month" },
+                  ]}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Table / States */}
+        {loading && (
+          <div className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] overflow-hidden">
+            <div className="divide-y divide-[var(--rf-line,var(--rf-border))]">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-12 px-4 flex items-center gap-4 animate-pulse">
+                  <div className="h-3 w-20 bg-[var(--rf-subtle,var(--rf-bg))] rounded" />
+                  <div className="h-3 w-48 bg-[var(--rf-subtle,var(--rf-bg))] rounded flex-1" />
+                  <div className="h-3 w-16 bg-[var(--rf-subtle,var(--rf-bg))] rounded" />
+                  <div className="h-7 w-24 bg-[var(--rf-subtle,var(--rf-bg))] rounded-[6px]" />
+                </div>
+              ))}
+            </div>
           </div>
-        )
-      )}
+        )}
+
+        {fetchError && !loading && (
+          <div className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] p-8 text-center">
+            <AlertTriangle
+              size={18}
+              strokeWidth={1.75}
+              className="text-[var(--rf-danger)] mx-auto mb-2"
+            />
+            <p className="text-[13px] text-[var(--rf-danger)] m-0 mb-3">
+              Failed to load routes: {fetchError}
+            </p>
+            <button
+              type="button"
+              onClick={fetchRoutes}
+              className="h-8 px-3 rounded-[6px] text-[13px] font-medium bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line-strong,var(--rf-border))] text-[var(--rf-ink,var(--rf-text))] hover:bg-[var(--rf-subtle,var(--rf-bg))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !fetchError && filteredRoutes.length === 0 && (
+          <div className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] p-10 text-center">
+            <p className="text-[13px] text-[var(--rf-muted)] m-0 mb-3">
+              No routes match your filters
+            </p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="h-8 px-3 rounded-[6px] text-[13px] font-medium bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line-strong,var(--rf-border))] text-[var(--rf-ink,var(--rf-text))] hover:bg-[var(--rf-subtle,var(--rf-bg))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 cursor-pointer"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+
+        {!loading && !fetchError && filteredRoutes.length > 0 && (
+          <div className="bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line,var(--rf-border))] rounded-[8px] overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="bg-[var(--rf-subtle,var(--rf-bg))] border-b border-[var(--rf-line,var(--rf-border))] text-[12px] font-medium uppercase text-[var(--rf-muted)]">
+                  <th className="py-2.5 px-4">Date</th>
+                  <th className="py-2.5 px-4">Name</th>
+                  <th className="py-2.5 px-4">Status</th>
+                  <th className="py-2.5 px-4 text-right">Stops</th>
+                  <th className="py-2.5 px-4 text-right">Distance</th>
+                  <th className="py-2.5 px-4 text-right">Duration</th>
+                  <th className="py-2.5 px-4 text-right">Saved</th>
+                  <th className="py-2.5 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--rf-line,var(--rf-border))]">
+                {filteredRoutes.map((card) => {
+                  const isLoading = loadingRoute === card.id;
+                  const isCompleted = card.status === "Completed";
+                  return (
+                    <tr
+                      key={card.id}
+                      className="h-12 hover:bg-[var(--rf-subtle,var(--rf-bg))] transition-colors text-[13px]"
+                    >
+                      <td className="px-4 num text-[var(--rf-muted)] whitespace-nowrap">
+                        {formatDate(card.date)}
+                      </td>
+                      <td className="px-4 font-medium text-[var(--rf-ink,var(--rf-text))] whitespace-nowrap">
+                        {card.name}
+                      </td>
+                      <td className="px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-block text-[12px] font-medium px-2 py-0.5 rounded-[4px] ${
+                            isCompleted
+                              ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                              : "bg-[var(--rf-subtle,var(--rf-bg))] text-[var(--rf-warn)]"
+                          }`}
+                        >
+                          {card.status}
+                        </span>
+                      </td>
+                      <td className="px-4 text-right num text-[var(--rf-ink,var(--rf-text))]">
+                        {card.stops}
+                      </td>
+                      <td className="px-4 text-right num text-[var(--rf-ink,var(--rf-text))] whitespace-nowrap">
+                        {card.km > 0 ? `${card.km} km` : "—"}
+                      </td>
+                      <td className="px-4 text-right num text-[var(--rf-ink,var(--rf-text))] whitespace-nowrap">
+                        {card.duration !== "0m" ? card.duration : "—"}
+                      </td>
+                      <td className="px-4 text-right num text-[var(--rf-accent)] whitespace-nowrap">
+                        {card.saved}
+                      </td>
+                      <td className="px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleLoadRoute(card)}
+                          disabled={isLoading}
+                          className="h-8 px-3 rounded-[6px] text-[13px] font-medium bg-[var(--rf-panel,var(--rf-surface))] border border-[var(--rf-line-strong,var(--rf-border))] text-[var(--rf-ink,var(--rf-text))] hover:bg-[var(--rf-subtle,var(--rf-bg))] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          {isLoading && <Loader2 size={16} strokeWidth={1.75} className="spin" />}
+                          <span>{isLoading ? "Loading…" : "Load route"}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

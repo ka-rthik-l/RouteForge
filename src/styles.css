@@ -62,18 +62,19 @@
 }
 
 :root {
-  --rf-primary: #EA580C;
-  --rf-accent: #16A34A;
-  --rf-bg: #FFF7ED;
-  --rf-surface: #FFEDD5;
-  --rf-dark: #431407;
-  --rf-dark2: #7C2D12;
-  --rf-text: #431407;
-  --rf-muted: #7C2D12;
-  --rf-border: #FDBA74;
-  --rf-warn: #CA8A04;
-  --rf-danger: #DC2626;
-  --radius: 0.625rem;
+  --rf-bg: #f8fafc;
+  --rf-surface: #ffffff;
+  --rf-border: #e2e8f0;
+  --rf-text: #0f172a;
+  --rf-muted: #64748b;
+  --rf-accent: #0f766e;
+  --rf-accent-soft: #ccfbf1;
+  --rf-danger: #dc2626;
+  --rf-warn: #b45309;
+  --rf-primary: #0f766e;
+  --rf-dark: #0f172a;
+  --rf-dark2: #1e293b;
+  --radius: 6px;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);
@@ -164,27 +165,44 @@
   }
 }
 
+.num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
 .spin {
   animation: spin 0.8s linear infinite;
 }
 
 /* ── Depot marker pulse (shown on optimized route) ───────────────────────── */
 @keyframes start-pulse {
-  0%   { box-shadow: 0 0 0 0   rgba(67, 20, 7, 0.55); }
-  70%  { box-shadow: 0 0 0 12px rgba(67, 20, 7, 0);    }
-  100% { box-shadow: 0 0 0 0   rgba(67, 20, 7, 0);    }
+  0% {
+    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(15, 118, 110, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0);
+  }
 }
 
 .depot-pulse {
   animation: start-pulse 1.6s ease-out infinite;
-  border-radius: 50%;
+  border-radius: 4px;
 }
 
 /* ── Search bar focus pulse (fires when sidebar Add stop is clicked) ─────── */
 @keyframes search-pulse {
-  0%   { box-shadow: 0 0 0 0   rgba(234, 88, 12, 0.45); }
-  50%  { box-shadow: 0 0 0 6px rgba(234, 88, 12, 0.2);  }
-  100% { box-shadow: 0 0 0 0   rgba(234, 88, 12, 0);    }
+  0% {
+    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(234, 88, 12, 0.2);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0);
+  }
 }
 
 .search-highlight {

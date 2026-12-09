@@ -1,54 +1,56 @@
-import { Route } from "lucide-react";
+import { Route as RouteIcon } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
-export const GITHUB_URL = "https://github.com/your-username/RouteForge";
-
-const navLinks = [
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Features", href: "#features" },
-  { label: "Tech stack", href: "#tech-stack" },
-  { label: "GitHub", href: GITHUB_URL },
-];
+export const GITHUB_URL = "https://github.com/YOUR-USERNAME/routeforge";
 
 export function Navbar() {
   return (
-    <header
-      className="sticky top-0 z-50 w-full bg-white"
-      style={{
-        borderBottom: "1px solid var(--rf-border)",
-        padding: "16px 48px",
-      }}
-    >
-      <nav className="flex items-center justify-between">
-        <a href="/" className="flex items-center gap-2">
-          <Route size={22} style={{ color: "var(--rf-primary)" }} />
-          <span style={{ color: "var(--rf-dark)", fontWeight: 600, fontSize: "1.05rem" }}>
+    <header className="sticky top-0 z-50 w-full h-14 bg-[var(--rf-panel,var(--rf-surface))] border-b border-[var(--rf-line,var(--rf-border))] px-4 sm:px-6">
+      <nav className="max-w-[1040px] mx-auto h-full flex items-center justify-between gap-4">
+        <Link
+          to="/"
+          className="flex items-center gap-2 no-underline rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2"
+        >
+          <RouteIcon size={18} strokeWidth={1.75} className="text-[var(--rf-accent)]" />
+          <span className="text-[14px] font-semibold tracking-tight text-[var(--rf-ink,var(--rf-text))]">
             RouteForge
           </span>
-        </a>
+        </Link>
 
-        <ul className="hidden md:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <li key={link.label}>
-              <a
-                href={link.href}
-                className="text-sm transition-opacity hover:opacity-70"
-                style={{ color: "var(--rf-muted)" }}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
+        <ul className="hidden md:flex items-center gap-6 list-none m-0 p-0">
+          <li>
+            <a
+              href="#how-it-works"
+              className="text-[13px] font-medium text-[var(--rf-muted)] hover:text-[var(--rf-ink,var(--rf-text))] no-underline transition-colors rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2"
+            >
+              How it works
+            </a>
+          </li>
+          <li>
+            <a
+              href="#built-with"
+              className="text-[13px] font-medium text-[var(--rf-muted)] hover:text-[var(--rf-ink,var(--rf-text))] no-underline transition-colors rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2"
+            >
+              Built with
+            </a>
+          </li>
+          <li>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[13px] font-medium text-[var(--rf-muted)] hover:text-[var(--rf-ink,var(--rf-text))] no-underline transition-colors rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2"
+            >
+              GitHub
+            </a>
+          </li>
         </ul>
 
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-1 rounded-full px-5 py-2 text-sm font-medium text-white transition-colors"
-          style={{ backgroundColor: "var(--rf-primary)" }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--rf-dark2)")}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "var(--rf-primary)")}
+          className="h-9 px-4 inline-flex items-center justify-center rounded-[6px] text-[13px] font-medium text-white bg-[var(--rf-accent)] hover:bg-[var(--rf-accent-hover,#115E59)] no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rf-accent)] focus-visible:ring-offset-2 flex-shrink-0"
         >
-          Launch app →
+          Launch app
         </Link>
       </nav>
     </header>
